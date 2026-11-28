@@ -114,8 +114,8 @@
       {id: 'none', label: 'Would you rather not make a card?'}], M);
     if (c === 'card') await G.say('walt', 'Card.{1} Yes. Now.', {expr: 'smile'});
     else {
-      G.flag('waltCardStatus', c === 'none' ? 'declined' : 'postponed');
       await G.say('walt', c === 'none' ? 'No card.{1} I’ll decide on Sunday.' : 'Not today.{1} Another day.', {expr: 'neutral'});
+      G.flag('waltCardStatus', c === 'none' ? 'declined' : 'postponed');
       G.know('walt', c === 'none' ? 'Declined making a birthday card.' : 'Chose to put off making a birthday card.');
       await G.say('mara', 'Of course. It’s up to you.', {expr: 'soft'});
     }
@@ -185,13 +185,14 @@
     } else await G.say('walt', 'Yes.{1} Enough.', {expr: 'smile'});
     G.close(); G.camReset();
     await G.stand('mara');
+    G.set('paper', {here: false});
     G.thought('Walt folds the card twice and puts it in his shirt pocket, behind the pencil.');
   }
 
   async function stopCard(G) {
     await G.say('walt', 'Yes.{1} Enough for today.', {expr: 'neutral'});
     G.flag('waltCardStatus', 'incomplete');
-    G.know('walt', 'Asked to stop working on the birthday card before keeping a finished version.');
+    G.know('walt', 'Agreed to stop working on the birthday card without keeping a finished version.');
     await G.say('mara', 'Okay. We can leave it there.', {expr: 'soft'});
     G.close(); G.camReset(); await G.stand('mara');
   }

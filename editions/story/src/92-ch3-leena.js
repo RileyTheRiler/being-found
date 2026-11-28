@@ -6,7 +6,7 @@
     content: 'Leena remembers two periods of her life with bipolar disorder, in her own words, if you choose to look.',
     async run(G) {
       const W = G.W;
-      await G.card('Chapter Three', 'A Different Saturday', 'Leena · the same Saturday, across town', {content: 'Leena’s two dated recollections of mood episodes are optional, and you may skip the chapter.', chapter: 'leena', go: 'Begin'});
+      await G.card('Chapter Three', 'A Different Saturday', 'Leena · the same Saturday, across town');
       await G.scene('library', {light: 'afternoon', amb: 'library', music: 'leena', day: 'Saturday', time: [14, 15], player: 'leena',
         actors: {leena: {x: 10.4, y: 4, dir: 'fl'}, patron: {sit: 'armchair', expr: 'neutral'}}, state: {rcSign: {hidden: true}, cart: {left: 3}}});
       G.actor('patron').arm = 'hold'; G.actor('patron').item = 'book';

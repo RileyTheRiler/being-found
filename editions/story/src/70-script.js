@@ -3,7 +3,7 @@
 BF.story = (() => {
   const W = BF.world, ui = BF.ui, au = BF.audio, st = BF.state, set = BF.settings;
   const ABORT = {abort: true};
-  let gen = 0, locked = false, exploring = null, day = 'Saturday';
+  let gen = 0, locked = false, exploring = null, day = 'Saturday', skipPending = false;
   const chapters = [];
   const check = g => { if (g !== gen) throw ABORT; };
 
@@ -144,6 +144,7 @@ BF.story = (() => {
     addEventListener('blur', () => { keys.clear(); updateManual(); });
   }
   function tap(x, y) {
+    if (skipPending) return;
     if (ui.menuOpen) { ui.menuOpen(-1); return; }
     if (ui.takeKey()) return; // tap advances captions/dialogue
     if (!exploring || locked || !W.player) return;
@@ -156,6 +157,7 @@ BF.story = (() => {
     W.emit('spark', p[0], p[1], .05, 1, {vz: 0, life: .5, size: 1.4, color: 'rgba(255,240,200,.7)'});
   }
   function onKey(e) {
+    if (skipPending) { e.preventDefault(); return; }
     const k = e.key.toLowerCase();
     if (k === 'tab') { ui.kbd = true; if (ui.trapTab(e)) return; return; }
     if (k === 'escape') { e.preventDefault(); if (ui.menuOpen) { ui.menuOpen(-1); return; } if (ui.screen) { if (ui.screen === 'content-note') { ui.closeScreen(); return; } if (ui.screen === 'pause' || ui.screen === 'screen' || ui.screen === 'notebook' || ui.screen === 'settings') backFromScreen(); return; } openPause(); return; }
@@ -198,7 +200,7 @@ BF.story = (() => {
   /* ---------- chapter flow ---------- */
   function register(ch) { chapters.push(ch); }
   async function play(index, from) {
-    const g = ++gen; hideAll();
+    const g = ++gen; skipPending = false; hideAll();
     ui.showHud(true);
     for (let i = index; i < chapters.length; i++) {
       const ch = chapters[i]; st.chapter = ch.id;
@@ -265,7 +267,7 @@ BF.story = (() => {
       "June says he spends hours in his workshop.",
       "Declined making a birthday card.",
       "Chose to put off making a birthday card.",
-      "Asked to stop working on the birthday card before keeping a finished version.",
+      "Agreed to stop working on the birthday card without keeping a finished version.",
       "Chose to keep the card: ROSIE · ONE YEAR · LOVED.",
     ],
   };
@@ -310,19 +312,25 @@ BF.story = (() => {
     ui.fade(1, .4).then(() => play(index, save.from));
   }
   function skipChapter(id) {
+    if (skipPending) return;
     const i = chapters.findIndex(c => c.id === (id || st.chapter)); if (i < 0) return;
+    skipPending = true;
     if (chapters[i].defaults) Object.entries(chapters[i].defaults).forEach(([k, v]) => { if (st.get(k) === undefined) st.set(k, v); });
     if (chapters[i].onSkip) chapters[i].onSkip(G);
     if (!st.completed.includes(chapters[i].id)) st.completed.push(chapters[i].id);
-    // A skip ends the active generation before cancelling outstanding input.
-    gen++; hideAll(); if (ui.screen) ui.closeScreen();
-    if (i + 1 < chapters.length) ui.fade(1, .3).then(() => play(i + 1, null));
-    else { saveNow('complete', null); titleScreen(); }
+    // Save the accepted skip before starting the fade. Outgoing input and
+    // callbacks cannot schedule another skip during this transition.
+    const g = ++gen; hideAll(); if (ui.screen) ui.closeScreen();
+    if (i + 1 < chapters.length) {
+      const next = chapters[i + 1].id; st.chapter = next;
+      chapterEntries[next] = st.snapshot(); saveNow(next, null);
+      ui.fade(1, .3).then(() => { if (g === gen) play(i + 1, null); });
+    } else { saveNow('complete', null); titleScreen(); }
   }
 
   /* ---------- menus ---------- */
   function titleScreen() {
-    gen++; hideAll(); ui.showHud(false); BF.time.paused = false;
+    gen++; skipPending = false; hideAll(); ui.showHud(false); BF.time.paused = false;
     W.load('street', {light: 'dusk'}); W.actors = {}; W.player = null;
     W.st('win2B', {lit: true}); W.st('win2C', {lit: true});
     W.focusOn([[12.5, 1, 6]], 1, 1);
@@ -364,7 +372,7 @@ BF.story = (() => {
   let screenFrom = null;
   function backFromScreen() { if (screenFrom === 'title') titleScreen(); else if (screenFrom === 'pause') openPause(); else resume(); }
   function openPause() {
-    if (!W.loc || !st.chapter || ui.screen === 'title') return;
+    if (skipPending || !W.loc || !st.chapter || ui.screen === 'title') return;
     BF.time.paused = true; screenFrom = null;
     ui.openScreen(`<div class="scr-card narrow"><h2>Paused</h2><p class="muted">${BF.u.esc((chapters.find(c => c.id === st.chapter) || {}).title || '')}</p><div class="col">
       <button type="button" class="btn" data-x="resume" autofocus>Resume</button>
@@ -372,10 +380,10 @@ BF.story = (() => {
       <button type="button" class="btn ghost" data-x="history">Recent lines</button>
       <button type="button" class="btn ghost" data-x="settings">Settings</button>
       <button type="button" class="btn ghost" data-x="chapters">Chapters</button>
-      <button type="button" class="btn ghost" data-x="skip">Skip this chapter</button>
+      ${st.chapter === 'walt' ? '<button type="button" class="btn ghost" data-x="skip">Skip this chapter</button>' : ''}
       <button type="button" class="btn ghost" data-x="quit">Save and return to title</button></div>
       <p class="muted small">Your place is saved at the start of each chapter and at major scene changes.</p></div>`, {
-      resume, notebook: () => openNotebook(null, false, 'pause'), history: () => historyScreen(), settings: () => settingsScreen('pause'), chapters: () => chapterScreen('pause'), skip: () => skipChapter(st.chapter), quit: () => { ui.closeScreen(); titleScreen(); },
+      resume, notebook: () => openNotebook(null, false, 'pause'), history: () => historyScreen(), settings: () => settingsScreen('pause'), chapters: () => chapterScreen('pause'), skip: () => { if (st.chapter === 'walt') skipChapter(st.chapter); }, quit: () => { ui.closeScreen(); titleScreen(); },
     }, {name: 'pause'});
   }
   function resume() { ui.closeScreen(); BF.time.paused = false; screenFrom = null; }
@@ -393,11 +401,12 @@ BF.story = (() => {
     const items = chapters.filter(c => c.number !== undefined).map((c, i) => {
       const open = done.has(c.id) || c.id === cur || i === 0;
       const atCheckpoint = c.id === cur && !done.has(c.id);
-      return `<li class="chap ${open ? '' : 'locked'}"><div><span class="ck">${BF.u.esc(c.kicker)}</span><span class="ct">${BF.u.esc(c.title)}</span><span class="cw">${BF.u.esc(c.when || '')}</span>${c.content ? `<span class="cn">${BF.u.esc(c.content)}</span>` : ''}</div>${open ? `<div class="chap-actions"><button type="button" class="btn small" data-x="${atCheckpoint ? 'resume' : 'go'}" data-id="${c.id}">${atCheckpoint ? 'Resume' : 'Play'}</button>${atCheckpoint ? '<button type="button" class="btn small ghost" data-x="skip" data-id="'+ BF.u.esc(c.id) +'">Skip this chapter</button>' : ''}</div>` : '<span class="muted small">Not yet reached</span>'}</li>`;
+      return `<li class="chap ${open ? '' : 'locked'}"><div><span class="ck">${BF.u.esc(c.kicker)}</span><span class="ct">${BF.u.esc(c.title)}</span><span class="cw">${BF.u.esc(c.when || '')}</span>${c.content ? `<span class="cn">${BF.u.esc(c.content)}</span>` : ''}</div>${open ? `<div class="chap-actions"><button type="button" class="btn small" data-x="${atCheckpoint ? 'resume' : 'go'}" data-id="${c.id}">${atCheckpoint ? 'Resume' : 'Play'}</button>${atCheckpoint && c.id === 'walt' ? '<button type="button" class="btn small ghost" data-x="skip" data-id="'+ BF.u.esc(c.id) +'">Skip this chapter</button>' : ''}</div>` : '<span class="muted small">Not yet reached</span>'}</li>`;
     }).join('');
     ui.openScreen(`<div class="scr-card wide"><h2>Chapters</h2><p class="muted">Replaying a chapter keeps what happened before it.</p><ul class="chaps">${items}</ul><div class="row"><button type="button" class="btn ghost" data-x="back">Back</button></div></div>`, {
       back: backFromScreen, resume: () => resumeCheckpoint(save), go: b => { au.init(); startChapter(b.dataset.id); },
       skip: b => {
+        if (b.dataset.id !== 'walt') return;
         if (from === 'title') {
           if (!save?.state || save.chapter !== b.dataset.id) return;
           BF.essayDiscovery.migrate(save);
@@ -409,6 +418,7 @@ BF.story = (() => {
     }, {name: 'screen'});
   }
   function openNotebook(pageId, fromToast, from) {
+    if (skipPending) return;
     if (fromToast) { BF.time.paused = true; screenFrom = 'resume'; }
     else if (from) screenFrom = from; else if (!ui.screen) { BF.time.paused = true; screenFrom = 'resume'; }
     const pages = st.notebook.map(id => [id, BF.notebook.pages[id]]).filter(p => p[1]);
@@ -443,7 +453,7 @@ BF.story = (() => {
       <p>Being Found is a short narrative game about neighbours on one street. You spend a Saturday with Noor, visit her landing, work a library shift as Leena, spend an evening in Dele’s flat, and visit Walt with Mara.</p>
       <p>Its ideas come from Matthew Ratcliffe’s philosophy of “existential feeling”: the background sense of what is possible, familiar, and worth doing that shapes everything else. You can play without knowing any of that. The optional Notebook explains it if you want.</p>
       <p>Every character is fictional. Experiences of depression, bipolar disorder, and aphasia vary widely, and no chapter shows how any one person feels. Dele’s and Leena’s perspectives are authored stories, written with care, and not yet reviewed by people with lived experience.</p>
-      <h3>Content</h3><p>The story touches on low mood and withdrawal (Dele), past mood episodes (Leena), and life after a stroke (Walt). There is no self-harm, no crisis, and no violence. Any chapter can be skipped.</p>
+      <h3>Content</h3><p>The story touches on low mood and withdrawal (Dele), past mood episodes (Leena), and life after a stroke (Walt). There is no self-harm, no crisis, and no violence. A chapter with a content note can be skipped there. Walt’s chapter can also be skipped from Pause or the current chapter in Chapters.</p>
       <h3>Playing</h3><p>Tap or click a place to walk; tap things and people to see what you can do. On a keyboard: arrows or WASD to walk, E to interact, Q to show what you can interact with, N for the Notebook, Esc to pause. Tab reaches every object and button.</p>
       <p class="muted small">Story Edition ${BF.VERSION}. A story by Riley Reso.</p>
       <div class="row"><button type="button" class="btn" data-x="back" autofocus>Back</button></div></div>`, {back: backFromScreen}, {name: 'screen'});

@@ -216,13 +216,13 @@ BF.ui = (() => {
     };
     cancelCard = () => { active = false; clearTimeout(t); if (keyWaiter === done) keyWaiter = null; cancelCard = null; };
     c.querySelector('.card-go').onclick = done;
-    if (o.content) c.querySelector('.card-cw').onclick = e => { e.stopPropagation(); clearTimeout(t); U.contentNote(o.content, o.chapter); };
+    if (o.content) c.querySelector('.card-cw').onclick = e => { e.stopPropagation(); if (!active) return; clearTimeout(t); U.contentNote(o.content, o.chapter); };
     U.waitKey(done);
     U.focusSoon(() => active && !U.screen ? c.querySelector('.card-go') : null, c);
     if (!o.content) t = setTimeout(done, (set.reduced() ? 2.2 : 4.2) * 1000);
   });
   U.contentNote = (text, chapter) => {
-    U.openScreen(`<div class="scr-card narrow" role="dialog" aria-label="About this chapter"><h2>About this chapter</h2><p>${esc(text)}</p><p class="muted">You can pause at any time, and you can skip this chapter from here, Pause, or the current chapter in Chapters.</p><div class="row"><button type="button" class="btn" data-x="back">Back to the story</button><button type="button" class="btn ghost" data-x="skip">Skip this chapter</button></div></div>`, {back: () => U.closeScreen(), skip: () => BF.story.skipChapter(chapter)}, {name: 'content-note'});
+    U.openScreen(`<div class="scr-card narrow" role="dialog" aria-label="About this chapter"><h2>About this chapter</h2><p>${esc(text)}</p><p class="muted">${chapter === 'walt' ? 'You can pause at any time, and you can skip this chapter from here, Pause, or the current chapter in Chapters.' : 'You can skip this chapter from this note or return to the story.'}</p><div class="row"><button type="button" class="btn" data-x="back">Back to the story</button><button type="button" class="btn ghost" data-x="skip">Skip this chapter</button></div></div>`, {back: () => U.closeScreen(), skip: () => BF.story.skipChapter(chapter)}, {name: 'content-note'});
   };
   U.fade = (to, sec = .8) => new Promise(res => { const f = el.fade; const d = set.reduced() ? .15 : sec; f.style.transition = `opacity ${d}s ease`; f.style.opacity = to; setTimeout(res, d * 1000 + 30); });
   U.bars = on => el.bars.classList.toggle('show', !!on);

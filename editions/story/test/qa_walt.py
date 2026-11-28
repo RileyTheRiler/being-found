@@ -55,7 +55,13 @@ def prepare(page, decision):
 def exit_visit(page, outcome, suffix):
     ready(page, "walt")
     page.screenshot(path=str(ART / f"walt-{suffix}-before-exit.png"))
-    action(page, "walt", "Front door", "Leave")
+    if suffix == "early":
+        # The front door's semantic hotspot is keyboard reachable; its action
+        # is also a real touch target on this emulated phone.
+        page.locator("#hotspots").get_by_role("button", name="Front door", exact=True).press("Enter")
+        page.locator("#actions.show").get_by_role("button", name="Leave", exact=True).tap()
+    else:
+        action(page, "walt", "Front door", "Leave")
     ready(page, "outside")
     flags = state(page)["flags"]
     assert flags["waltVisitOutcome"] == outcome, flags
@@ -113,8 +119,17 @@ def case(browser, route, viewport):
             page.locator("#screen.show").get_by_role("button", name="Continue").press("Enter")
             epilogue(page, "unknown", route)
             return
+        if route == "protected-door":
+            page.goto(URL + "?chapter=door&fast=8")
+            ready(page, "door")
+            page.keyboard.press("Escape")
+            expect(named(page, "Resume")).to_be_visible()
+            assert named(page, "Skip this chapter").count() == 0
+            named(page, "Chapters").click()
+            assert named(page, "Skip this chapter").count() == 0
+            return
         page.goto(URL + "?chapter=walt&fast=8")
-        if route == "notice-skip":
+        if route in ("notice-skip", "notice-reload"):
             note = page.locator("#card.show").get_by_role("button", name="Content note")
             expect(note).to_be_visible()
             assert page.locator("#card.show").evaluate("el => +getComputedStyle(el).zIndex > +getComputedStyle(document.querySelector('#fade')).zIndex")
@@ -132,6 +147,16 @@ def case(browser, route, viewport):
             expect(note).to_be_focused()
             note.press("Enter")
             named(page, "Skip this chapter").press("Enter")
+            saved = page.evaluate("key=>JSON.parse(localStorage.getItem(key))", SAVE)
+            assert saved["chapter"] == "outside"
+            assert saved["state"]["flags"]["waltVisitOutcome"] == "skipped"
+            assert saved["state"]["completed"].count("walt") == 1
+            if route == "notice-reload":
+                # Public title/Continue resumes the synchronously persisted skip.
+                page.goto(URL + "?fast=8")
+                page.locator("#screen.show").get_by_role("button", name="Continue").press("Enter")
+            else:
+                page.keyboard.press("Enter")
             epilogue(page, "skipped", route)
             return
         if route == "title-skip":
@@ -216,7 +241,7 @@ def case(browser, route, viewport):
 
 if __name__ == "__main__":
     ART.mkdir(parents=True, exist_ok=True)
-    routes = ["early", "declined", "postponed", "stopped", "notice-skip", "title-skip", "pause-skip", "completed", "legacy", "stopped-late", "put-aside"]
+    routes = ["early", "declined", "postponed", "stopped", "notice-skip", "title-skip", "pause-skip", "completed", "legacy", "stopped-late", "put-aside", "notice-reload", "protected-door"]
     selected = os.getenv("BF_WALT_CASE")
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.getenv("BF_CHROME"))

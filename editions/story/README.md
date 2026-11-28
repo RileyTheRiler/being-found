@@ -34,8 +34,8 @@ node editions/story/build.js && python3 editions/story/test/playthrough.py prolo
 | 2 | Behind the Door | Noor visits Dele | The landing, Dele’s flat |
 | 3 | A Different Saturday | Leena | Linden Library |
 | 4 | The Same Door | Dele (authored perspective) | Dele’s flat at night, the street in rain |
-| 5 | The Words Between Us | Mara visits Walt | Walt and June’s house and workshop |
-| 6 | Outside Again | Noor, a week later | Noor’s flat, the street, dusk |
+| 5 | The Words Between Us | Mara visits Walt on Tuesday | Walt and June’s house and workshop |
+| 6 | Outside Again | Noor, the next Saturday before Rosie’s Sunday birthday | Noor’s flat, the street, dusk |
 
 Choices carry forward: the tea Noor makes stays (cold) on Dele’s table that night; a note slid under the door is on his floor; Dele’s reply to Mara decides whether he is at the bakery a week later; Leena’s decision about the 14th decides whether she gets on the bus; Noor decides what to paint in Dele’s window.
 
@@ -47,7 +47,7 @@ Choices carry forward: the tea Noor makes stays (cold) on Dele’s table that ni
 - Leena’s dated recollections are optional and in her own voice.
 - Walt may decline, postpone or stop birthday-card preparation, and Mara can leave without completing it. Saturday’s epilogue reports plans for Sunday, not an accomplished performance.
 - The Notebook (philosophy, references, “what you have seen”) is optional. Pop-ups can be turned off.
-- Accessibility: every object and button is reachable by keyboard (Tab, Enter, E, WASD/arrows, Q, N, Esc); untimed choices; text size and speed; reduced motion; sound captions; separate music/ambience/effects volume; content notes and skip per chapter; dialogue history.
+- Accessibility: every object and button is reachable by keyboard (Tab, Enter, E, WASD/arrows, Q, N, Esc); untimed choices; text size and speed; reduced motion; sound captions; separate music/ambience/effects volume; content notes with skip for Dele’s doorway/evening and Walt, later skip for Walt through Pause/Chapters; dialogue history.
 
 ## Source layout
 
