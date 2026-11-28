@@ -116,8 +116,16 @@ def case(browser, route, viewport):
         page.goto(URL + "?chapter=walt&fast=8")
         if route == "notice-skip":
             note = page.locator("#card.show").get_by_role("button", name="Content note")
+            expect(note).to_be_visible()
+            assert page.locator("#card.show").evaluate("el => +getComputedStyle(el).zIndex > +getComputedStyle(document.querySelector('#fade')).zIndex")
+            page.screenshot(path=str(ART / "walt-notice-card.png"))
             note.press("Enter")
             expect(page.get_by_role("dialog", name="About this chapter")).to_be_visible()
+            assert page.locator("#screen.show").evaluate("el => +getComputedStyle(el).zIndex > +getComputedStyle(document.querySelector('#card')).zIndex")
+            page.screenshot(path=str(ART / "walt-notice-dialog.png"))
+            page.keyboard.press("Escape")
+            expect(note).to_be_focused()
+            note.press("Enter")
             named(page, "Back to the story").press("Enter")
             expect(note).to_be_focused()
             note.press("Enter")
@@ -171,7 +179,17 @@ def case(browser, route, viewport):
             return
         choice(page, "Offer a word: “One year?”")
         choice(page, "Ask: “Is it a feeling?”")
+        if route == "stopped-late":
+            choice(page, "Would you like to stop here?")
+            exit_visit(page, "incomplete", route)
+            epilogue(page, "incomplete", route)
+            return
         choice(page, "“Let’s give Walt a moment.”")
+        if route == "put-aside":
+            choice(page, "Would you like to put it aside?")
+            exit_visit(page, "incomplete", route)
+            epilogue(page, "incomplete", route)
+            return
         choice(page, "Would you like to keep this card?")
         choice(page, "Shall we leave it there?")
         exit_visit(page, "completed", route)
@@ -196,7 +214,7 @@ def case(browser, route, viewport):
 
 if __name__ == "__main__":
     ART.mkdir(parents=True, exist_ok=True)
-    routes = ["early", "declined", "postponed", "stopped", "notice-skip", "title-skip", "pause-skip", "completed", "legacy"]
+    routes = ["early", "declined", "postponed", "stopped", "notice-skip", "title-skip", "pause-skip", "completed", "legacy", "stopped-late", "put-aside"]
     selected = os.getenv("BF_WALT_CASE")
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.getenv("BF_CHROME"))

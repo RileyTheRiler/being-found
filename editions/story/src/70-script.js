@@ -158,7 +158,7 @@ BF.story = (() => {
   function onKey(e) {
     const k = e.key.toLowerCase();
     if (k === 'tab') { ui.kbd = true; if (ui.trapTab(e)) return; return; }
-    if (k === 'escape') { e.preventDefault(); if (ui.menuOpen) { ui.menuOpen(-1); return; } if (ui.screen) { if (ui.screen === 'pause' || ui.screen === 'screen' || ui.screen === 'notebook' || ui.screen === 'settings') backFromScreen(); return; } openPause(); return; }
+    if (k === 'escape') { e.preventDefault(); if (ui.menuOpen) { ui.menuOpen(-1); return; } if (ui.screen) { if (ui.screen === 'content-note') { ui.closeScreen(); return; } if (ui.screen === 'pause' || ui.screen === 'screen' || ui.screen === 'notebook' || ui.screen === 'settings') backFromScreen(); return; } openPause(); return; }
     if (ui.screen) return;
     if (/^[1-9]$/.test(k) && ui.keyChoice(+k - 1)) { e.preventDefault(); return; }
     if ((k === 'enter' || k === ' ') && !(document.activeElement && document.activeElement.closest('#actions,#screen,#dialogue .choice,#phone,#hotspots,#hud,#toast'))) { if (ui.takeKey()) { e.preventDefault(); return; } }
