@@ -176,6 +176,13 @@ def case(browser, route, viewport):
             named(page, "Skip this chapter").press("Enter")
             epilogue(page, "skipped", route)
             return
+        if route == "completed":
+            # The normal-motion cue may move, but its button must stay stable.
+            until(page, lambda: page.locator("#dialogue.show #dlgNext:not([hidden])").is_visible()
+                  and not page.locator("#card.show").is_visible(), "normal-motion Continue")
+            control = page.locator("#dialogue.show #dlgNext")
+            assert control.evaluate("el => getComputedStyle(el).animationName") == "none"
+            assert control.locator("svg").evaluate("el => getComputedStyle(el).animationName") == "nudge"
         begin_visit(page)
         if route == "early":
             exit_visit(page, "incomplete", route)
