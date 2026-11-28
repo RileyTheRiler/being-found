@@ -4,9 +4,17 @@ Advance using rendered buttons only. State is read for synchronization and
 assertions. The legacy fixture is explicitly a v1 save, not played evidence.
 """
 import os
+from functools import partial
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
-from qa_doorstep import URL, SAVE, action, choice, until
+from qa_doorstep import URL, SAVE, action as base_action, choice as base_choice, until as base_until
+
+# Normal-motion mobile dialogue moves while appearing. Wait for actual
+# Playwright actionability, rather than force-clicking or disabling motion;
+# prior doorway tests keep their existing one-second limit.
+until = partial(base_until, click_timeout=5000)
+choice = partial(base_choice, click_timeout=5000)
+action = partial(base_action, click_timeout=5000)
 
 ART = Path(os.getenv("BF_TEST_ARTIFACTS", "qa-artifacts"))
 SETTINGS = """localStorage.setItem('beingfound.story.settings.v1', JSON.stringify({
