@@ -239,17 +239,26 @@ DISCOVERY = "beingfound.story.notebook.v1"
 TIME_PAGE = "A future that opens and closes"
 
 
+def title_button(page, name):
+    # The current title overlay can coexist with the gameplay HUD after
+    # quitting a chapter (BF-005/BF-011). Target the visible title menu
+    # explicitly rather than accidentally selecting a control behind it.
+    return page.locator("#screen.title-scr .title-menu").get_by_role("button", name=name, exact=(name != "Continue"))
+
+
 def quit_to_title(page):
     page.locator("#btnPause").click()
-    page.get_by_role("button", name="Save and return to title").click()
-    expect(page.get_by_role("button", name="Notebook", exact=True)).to_be_visible()
+    page.locator("#screen").get_by_role("button", name="Save and return to title").click()
+    expect(title_button(page, "Notebook")).to_be_visible()
 
 
-def check_time_page(page):
-    page.get_by_role("button", name="Notebook", exact=True).click()
-    page.get_by_role("button", name=TIME_PAGE).click()
-    expect(page.locator(".nb-view")).to_contain_text("Every plan assumes a future")
-    page.get_by_role("button", name="Close", exact=True).click()
+def check_time_page(page, at_title=False):
+    button = title_button(page, "Notebook") if at_title else page.locator("#btnNotebook")
+    button.click()
+    notebook = page.locator("#screen")
+    notebook.get_by_role("button", name=TIME_PAGE).click()
+    expect(notebook.locator(".nb-view")).to_contain_text("Every plan assumes a future")
+    notebook.get_by_role("button", name="Close", exact=True).click()
 
 
 def open_and_close_planner(page, label):
@@ -306,7 +315,7 @@ def earn_before_checkpoint(browser, immediate_refresh):
         page.evaluate("([key, record]) => localStorage.setItem(key, JSON.stringify(record))", [SAVE, record])
         page.evaluate("localStorage.setItem('lifeworld.v1', 'classroom-sentinel')")
         page.reload()
-        page.get_by_role("button", name="Continue").click()
+        title_button(page, "Continue").click()
         hotspot(page, "leena", "Returns cart")
         before = page.evaluate("key => localStorage.getItem(key)", SAVE)
         assert "time" not in page.evaluate("BF.state.notebook")
@@ -318,12 +327,12 @@ def earn_before_checkpoint(browser, immediate_refresh):
             page.reload()
         else:
             quit_to_title(page)
-        check_time_page(page)
+        check_time_page(page, at_title=True)
         saved = page.evaluate("key => JSON.parse(localStorage.getItem(key))", DISCOVERY)
         assert saved["version"] == 1 and saved["essays"].count("time") == 1
         assert set(saved["essays"]) == {"about","time"}, saved
         # Title Continue restores only checkpoint witnesses.
-        page.get_by_role("button", name="Continue").click()
+        title_button(page, "Continue").click()
         hotspot(page, "leena", "Returns cart")
         assert not page.evaluate("BF.state.flags.sawApril || BF.state.flags.sawOctober || BF.state.flags.noorDoorDisclosure")
         check_time_page(page)
@@ -337,7 +346,7 @@ def earn_before_checkpoint(browser, immediate_refresh):
             assert page.evaluate("key => JSON.parse(localStorage.getItem(key)).essays", DISCOVERY).count("time") == 1
             assert page.evaluate("key => localStorage.getItem(key)", SAVE) == before_repeat
         quit_to_title(page)
-        page.get_by_role("button", name="Chapters", exact=True).click()
+        title_button(page, "Chapters").click()
         page.locator("li.chap").filter(has_text="Behind the Door").get_by_role("button", name="Play").click()
         page.get_by_role("button", name="Content note", exact=True).click()
         page.get_by_role("button", name="Skip this chapter", exact=True).click()
@@ -345,14 +354,14 @@ def earn_before_checkpoint(browser, immediate_refresh):
         check_time_page(page)
         assert not page.evaluate("BF.state.flags.sawApril || BF.state.flags.sawOctober || BF.state.flags.noorDoorDisclosure")
         quit_to_title(page)
-        page.get_by_role("button", name="New story", exact=True).click()
+        title_button(page, "New story").click()
         page.get_by_role("button", name="Start again", exact=True).click()
         page.wait_for_function("BF.state.chapter === 'prologue'")
         assert "time" in page.evaluate("BF.state.notebook")
         page.close()
         page = context.new_page()
         page.goto(URL + "?fast=6")
-        check_time_page(page)
+        check_time_page(page, at_title=True)
         assert page.evaluate("localStorage.getItem('lifeworld.v1')") == "classroom-sentinel"
         if not immediate_refresh:
             # Model intentional browser deletion of both Story progress keys,
@@ -362,7 +371,7 @@ def earn_before_checkpoint(browser, immediate_refresh):
             page = context.new_page()
             page.goto(URL + "?fast=6")
             assert page.evaluate("BF.state.notebook") == ["about"]
-            page.get_by_role("button", name="Notebook", exact=True).click()
+            title_button(page, "Notebook").click()
             expect(page.get_by_role("button", name=TIME_PAGE)).to_have_count(0)
             assert page.evaluate("localStorage.getItem('lifeworld.v1')") == "classroom-sentinel"
         print(f"PASS Notebook retention: immediate refresh={immediate_refresh}, title, replay, Continue, new story, reopen", flush=True)
@@ -393,13 +402,13 @@ def migration(browser, mode):
             })()""")
         for _ in range(2):
             page.reload()
-            page.get_by_role("button", name="Notebook", exact=True).click()
+            title_button(page, "Notebook").click()
             if mode in ("unavailable", "unsupported"):
                 expect(page.get_by_role("status").filter(has_text="Notebook discoveries cannot currently be saved")).to_be_visible()
             else:
                 expect(page.locator(".nb-view")).not_to_contain_text("Notebook discoveries cannot currently be saved")
             page.get_by_role("button", name="Close", exact=True).click()
-            check_time_page(page)
+            check_time_page(page, at_title=True)
             ids = page.evaluate("BF.state.notebook")
             expected = {"about","background","time"} | ({"doorway"} if mode == "valid" else set())
             assert set(ids) == expected and len(ids) == len(expected), ids

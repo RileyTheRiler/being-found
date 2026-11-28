@@ -47,3 +47,5 @@ Main and production verified at 836046d853249a699f5c81d7a23972ad642d1959. PR #39
 ### 0A continuation evidence
 
 At a2b893b284a95fa28322d1e2cfabf190f576c066, quality 46128016752 failed before the first-unlock Notebook assertion because the planner close control was unavailable; all earlier chapter smoke, resume and doorstep cases passed. Reduced motion 46128016763 passed. An isolated Chromium reproduction demonstrated stale delayed planner cleanup (BF-005); the specific CI failure remains unproven. Keep runtime overlay ownership changes in 0B. The persistence regression now synchronizes on ordinary planner dismissal and captures failures. Latest exact-head CI/review/visual sign-off still pending. No production promotion.
+
+- Quality 46162193912 reached the immediate-refresh persistence and witness-isolation assertions successfully but failed when title and gameplay HUD exposed identically named Notebook buttons. Scope test controls to the intended surface. Track duplicate accessibility exposure with BF-005/BF-011. New short-lived CI artifact provides the exact built HTML and regression for offline review without external browser spend.

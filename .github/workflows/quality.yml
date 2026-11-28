@@ -37,6 +37,16 @@ jobs:
       - name: Build production game
         run: npm run build
 
+      - name: Upload exact-head Story build for local visual verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: story-built-review
+          path: |
+            dist/story/index.html
+            editions/story/test/qa_doorstep.py
+          if-no-files-found: error
+          retention-days: 2
+
       - name: 8.5.2A policy and QA manifest
         run: |
           node qa_flags.js
