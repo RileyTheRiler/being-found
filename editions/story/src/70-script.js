@@ -161,7 +161,7 @@ BF.story = (() => {
     if (k === 'escape') { e.preventDefault(); if (ui.menuOpen) { ui.menuOpen(-1); return; } if (ui.screen) { if (ui.screen === 'content-note') { ui.closeScreen(); return; } if (ui.screen === 'pause' || ui.screen === 'screen' || ui.screen === 'notebook' || ui.screen === 'settings') backFromScreen(); return; } openPause(); return; }
     if (ui.screen) return;
     if (/^[1-9]$/.test(k) && ui.keyChoice(+k - 1)) { e.preventDefault(); return; }
-    if ((k === 'enter' || k === ' ') && !(document.activeElement && document.activeElement.closest('#actions,#screen,#dialogue .choice,#phone,#hotspots,#hud,#toast'))) { if (ui.takeKey()) { e.preventDefault(); return; } }
+    if ((k === 'enter' || k === ' ') && !(document.activeElement && document.activeElement.closest('#actions,#screen,#card,#dialogue .choice,#phone,#hotspots,#hud,#toast'))) { if (ui.takeKey()) { e.preventDefault(); return; } }
     if (k === 'e' && exploring && !locked) { const o = nearestObj(); if (o) { e.preventDefault(); openObj(o); } return; }
     if (k === 'q') { W.reveal = 3.5; return; }
     if (k === 'n' && !e.ctrlKey && !e.metaKey) { openNotebook(); return; }
