@@ -50,12 +50,30 @@
     G.walk('june', 22.4, 4.1); await G.walk('walt', 21.6, 4.7);
     G.face('walt', 'mara'); G.face('june', 'mara'); G.face('mara', 'walt'); G.focus(['mara', 'walt', 'june'], 1.35);
     await G.say('walt', 'Mara!', {expr: 'smile', pose: 'wave'});
-    await G.say('june', 'He did it, you know. Sunday. He said it. Then he said it again, because Hal’s wife missed the first one.', {expr: 'smile'});
-    await G.say('walt', 'Twice.{1} Badly.{.8} Twice.', {expr: 'smile'});
-    await G.say('mara', 'Twice counts double.', {expr: 'smile'});
+    // The following Saturday precedes Rosie’s Sunday birthday. Only
+    // refer to a visit/card whose outcome is established in this route.
+    const visit = G.is('waltVisitOutcome');
+    await G.say('june', 'We’re picking up bread for tomorrow. Rosie will be one.', {expr: 'smile'});
+    if (visit === 'completed') {
+      await G.say('walt', 'Card.{1} Got it. Maybe read it tomorrow.', {expr: 'smile'});
+      await G.say('mara', 'However you want to do it.', {expr: 'soft'});
+      G.know('walt', 'On Saturday, told Mara he had the card and might read it on Sunday.');
+    } else if (visit === 'declined') {
+      await G.say('walt', 'Tomorrow.{1} No card. I’ll see.', {expr: 'neutral'});
+      await G.say('mara', 'Have a lovely day together.', {expr: 'smile'});
+      G.know('walt', 'On Saturday, said he had no card and would decide what to do on Sunday.');
+    } else if (visit === 'incomplete') {
+      await G.say('walt', 'Tomorrow.{1} See what happens.', {expr: 'smile'});
+      await G.say('mara', 'Have a lovely day together.', {expr: 'smile'});
+      G.know('walt', 'On Saturday, said he would see what happens on Sunday.');
+    } else {
+      // A skipped visit or legacy unknown does not establish any preparation.
+      await G.say('walt', 'Cake.{1} Big cake.', {expr: 'smile'});
+      await G.say('mara', 'Happy birthday to Rosie.', {expr: 'smile'});
+      G.know('walt', 'Met Walt and June at Ferro’s on Saturday. They were preparing for Rosie’s birthday the next day.');
+    }
     G.close(); G.camReset();
     G.walk('june', 2, 4.4); G.walk('walt', 2.6, 4.9).then(() => { const w = G.actor('walt'); if (w) w.visible = false; const j = G.actor('june'); if (j) j.visible = false; }).catch(() => {});
-    G.know('walt', 'Gave his toast at Rosie’s birthday. Twice.');
     // Leena, on her way somewhere
     W.actors.leena.visible = true;
     G.walk('leena', 11.4, 4.7).then(() => leenaPass(G, dec)).catch(() => {});
@@ -98,7 +116,7 @@
     G.face('mara', 'noor'); G.focus(['noor', 'mara'], 1.35);
     await G.say('mara', 'One coffee, oat milk, and one knot I have only slightly eaten.', {expr: 'smile'});
     if (deleHere) {
-      await G.say('mara', 'He said maybe. Then he was here at ten past ten. I’m trying very hard not to make it a big deal.', {expr: 'smile'});
+      await G.say('mara', 'He said maybe. Then he was here when Sami opened. I’m trying very hard not to make it a big deal.', {expr: 'smile'});
       G.face('dele', 'mara'); await G.say('dele', 'She is not trying very hard.', {expr: 'soft'});
       await G.say('mara', 'I’m trying medium hard.', {expr: 'smile'});
     } else {

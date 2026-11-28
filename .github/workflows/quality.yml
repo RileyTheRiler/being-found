@@ -44,6 +44,7 @@ jobs:
           path: |
             dist/story/index.html
             editions/story/test/qa_doorstep.py
+            editions/story/test/qa_walt.py
           if-no-files-found: error
           retention-days: 2
 
@@ -137,6 +138,7 @@ jobs:
           python3 editions/story/test/qa_story.py
           python3 editions/story/test/qa_resume.py
           python3 editions/story/test/qa_doorstep.py
+          python3 editions/story/test/qa_walt.py
 
       - name: Tablet portrait Guide, orientation and target-size regression
         run: python3 qa_tablet_guide.py

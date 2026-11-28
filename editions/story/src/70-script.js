@@ -214,7 +214,7 @@ BF.story = (() => {
     titleScreen();
   }
   function hideAll() {
-    exploring = null; W.exploring = false; locked = false; ui.closeDlg(); ui.clearHotspots(); ui.hidePrompt(); ui.clearCaption(); ui.bars(false);
+    exploring = null; W.exploring = false; locked = false; ui.cancelChapterInput(); ui.closeDlg(); ui.clearHotspots(); ui.hidePrompt(); ui.clearCaption(); ui.bars(false);
     if (ui.menuOpen) ui.menuOpen(-1);
     BF.time.waits = []; BF.time.paused = false;
     const ph = ui.el().phone; ph.classList.remove('show'); ph.innerHTML = '';
@@ -226,6 +226,7 @@ BF.story = (() => {
     door: ['deleOutcome', 'deleKnocked', 'madeTea', 'gaveKnot', 'bagOnMat', 'washed', 'noteText'],
     leena: ['leenaDecision', 'noorDoorDisclosure'],
     dele: ['deleReply', 'openedCurtains'],
+    walt: ['waltVisitOutcome', 'waltCardStatus'],
   };
   // Witness lines in saves predating chapter-entry snapshots had no source ID.
   const legacyWitnessLines = {
@@ -261,6 +262,11 @@ BF.story = (() => {
       "His granddaughter Rosie turns one on Sunday.",
       "Wants to say something to Rosie himself at her first birthday.",
       "Made a card for Rosie’s birthday: ROSIE · ONE YEAR · LOVED. Says he says it “badly”.",
+      "June says he spends hours in his workshop.",
+      "Declined making a birthday card.",
+      "Chose to put off making a birthday card.",
+      "Asked to stop working on the birthday card before keeping a finished version.",
+      "Chose to keep the card: ROSIE · ONE YEAR · LOVED.",
     ],
   };
   function legacyEntry(save, index) {
@@ -308,7 +314,10 @@ BF.story = (() => {
     if (chapters[i].defaults) Object.entries(chapters[i].defaults).forEach(([k, v]) => { if (st.get(k) === undefined) st.set(k, v); });
     if (chapters[i].onSkip) chapters[i].onSkip(G);
     if (!st.completed.includes(chapters[i].id)) st.completed.push(chapters[i].id);
-    if (i + 1 < chapters.length) { gen++; hideAll(); ui.fade(1, .3).then(() => play(i + 1, null)); } else { gen++; hideAll(); titleScreen(); }
+    // A skip ends the active generation before cancelling outstanding input.
+    gen++; hideAll(); if (ui.screen) ui.closeScreen();
+    if (i + 1 < chapters.length) ui.fade(1, .3).then(() => play(i + 1, null));
+    else { saveNow('complete', null); titleScreen(); }
   }
 
   /* ---------- menus ---------- */
@@ -363,9 +372,10 @@ BF.story = (() => {
       <button type="button" class="btn ghost" data-x="history">Recent lines</button>
       <button type="button" class="btn ghost" data-x="settings">Settings</button>
       <button type="button" class="btn ghost" data-x="chapters">Chapters</button>
+      <button type="button" class="btn ghost" data-x="skip">Skip this chapter</button>
       <button type="button" class="btn ghost" data-x="quit">Save and return to title</button></div>
       <p class="muted small">Your place is saved at the start of each chapter and at major scene changes.</p></div>`, {
-      resume, notebook: () => openNotebook(null, false, 'pause'), history: () => historyScreen(), settings: () => settingsScreen('pause'), chapters: () => chapterScreen('pause'), quit: () => { ui.closeScreen(); titleScreen(); },
+      resume, notebook: () => openNotebook(null, false, 'pause'), history: () => historyScreen(), settings: () => settingsScreen('pause'), chapters: () => chapterScreen('pause'), skip: () => skipChapter(st.chapter), quit: () => { ui.closeScreen(); titleScreen(); },
     }, {name: 'pause'});
   }
   function resume() { ui.closeScreen(); BF.time.paused = false; screenFrom = null; }
@@ -383,10 +393,19 @@ BF.story = (() => {
     const items = chapters.filter(c => c.number !== undefined).map((c, i) => {
       const open = done.has(c.id) || c.id === cur || i === 0;
       const atCheckpoint = c.id === cur && !done.has(c.id);
-      return `<li class="chap ${open ? '' : 'locked'}"><div><span class="ck">${BF.u.esc(c.kicker)}</span><span class="ct">${BF.u.esc(c.title)}</span><span class="cw">${BF.u.esc(c.when || '')}</span>${c.content ? `<span class="cn">${BF.u.esc(c.content)}</span>` : ''}</div>${open ? `<button type="button" class="btn small" data-x="${atCheckpoint ? 'resume' : 'go'}" data-id="${c.id}">${atCheckpoint ? 'Resume' : 'Play'}</button>` : '<span class="muted small">Not yet reached</span>'}</li>`;
+      return `<li class="chap ${open ? '' : 'locked'}"><div><span class="ck">${BF.u.esc(c.kicker)}</span><span class="ct">${BF.u.esc(c.title)}</span><span class="cw">${BF.u.esc(c.when || '')}</span>${c.content ? `<span class="cn">${BF.u.esc(c.content)}</span>` : ''}</div>${open ? `<div class="chap-actions"><button type="button" class="btn small" data-x="${atCheckpoint ? 'resume' : 'go'}" data-id="${c.id}">${atCheckpoint ? 'Resume' : 'Play'}</button>${atCheckpoint ? '<button type="button" class="btn small ghost" data-x="skip" data-id="'+ BF.u.esc(c.id) +'">Skip this chapter</button>' : ''}</div>` : '<span class="muted small">Not yet reached</span>'}</li>`;
     }).join('');
     ui.openScreen(`<div class="scr-card wide"><h2>Chapters</h2><p class="muted">Replaying a chapter keeps what happened before it.</p><ul class="chaps">${items}</ul><div class="row"><button type="button" class="btn ghost" data-x="back">Back</button></div></div>`, {
       back: backFromScreen, resume: () => resumeCheckpoint(save), go: b => { au.init(); startChapter(b.dataset.id); },
+      skip: b => {
+        if (from === 'title') {
+          if (!save?.state || save.chapter !== b.dataset.id) return;
+          BF.essayDiscovery.migrate(save);
+          chapterEntries = {...save.chapterEntries};
+          st.restore(structuredClone(save.state)); st.chapter = save.chapter;
+        }
+        skipChapter(b.dataset.id);
+      },
     }, {name: 'screen'});
   }
   function openNotebook(pageId, fromToast, from) {
@@ -404,6 +423,10 @@ BF.story = (() => {
         const disclosed = st.get('noorDoorDisclosure');
         if (Array.isArray(disclosed)) lines = lines.concat(disclosed);
         else if (hadOld) lines.push('Earlier saved conversation details are unavailable.');
+      }
+      if (p.id === 'walt' && lines.includes('Gave his toast at Rosie’s birthday. Twice.')) {
+        lines = lines.filter(line => line !== 'Gave his toast at Rosie’s birthday. Twice.');
+        lines.push('Earlier saved birthday outcome is unavailable.');
       }
       return lines.length ? `<section class="person"><h4 style="color:${p.color}">${BF.u.esc(p.name)}</h4><ul>${lines.map(l => `<li>${BF.u.esc(l)}</li>`).join('')}</ul></section>` : '';
     }).join('');

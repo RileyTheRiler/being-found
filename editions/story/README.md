@@ -18,6 +18,7 @@ node editions/story/build.js           # Story Edition only, into editions/story
 python3 editions/story/test/qa_story.py            # CI smoke: every chapter starts, plays random actions and choices, no page errors
 python3 editions/story/test/qa_resume.py           # both public resume menus, Classroom isolation
 python3 editions/story/test/qa_doorstep.py         # deterministic doorstep/disclosure and legacy saves
+python3 editions/story/test/qa_walt.py             # visit agency, skip, chronology, witness and replay
 # local, slower: a whole campaign with random choices, from any chapter
 node editions/story/build.js && python3 editions/story/test/playthrough.py prologue 1
 ```
@@ -44,7 +45,7 @@ Choices carry forward: the tea Noor makes stays (cold) on Dele’s table that ni
 - Dele’s evening is unconditional and labelled as an authored perspective that Noor never sees. It is never unlocked by conversation choices.
 - Every outcome of the visit (let in, “not today”, a note, not knocking) is valid and the story continues.
 - Leena’s dated recollections are optional and in her own voice.
-- Walt’s chapter models supported conversation (waiting, yes/no questions, writing key words, gesture) and his own goal.
+- Walt may decline, postpone or stop birthday-card preparation, and Mara can leave without completing it. Saturday’s epilogue reports plans for Sunday, not an accomplished performance.
 - The Notebook (philosophy, references, “what you have seen”) is optional. Pop-ups can be turned off.
 - Accessibility: every object and button is reachable by keyboard (Tab, Enter, E, WASD/arrows, Q, N, Esc); untimed choices; text size and speed; reduced motion; sound captions; separate music/ambience/effects volume; content notes and skip per chapter; dialogue history.
 
