@@ -252,6 +252,32 @@ def check_time_page(page):
     page.get_by_role("button", name="Close", exact=True).click()
 
 
+def open_and_close_planner(page, label):
+    action(page, "leena", "Your planner", label)
+    close = page.get_by_role("button", name="Close the planner")
+    expect(close).to_be_visible()
+    close.click()
+    # BF-005: the existing planner has a delayed close cleanup. This
+    # persistence test uses sequential interactions after that transition;
+    # rapid reopening is a separate documented overlay regression.
+    expect(page.locator("#phone .ph-body")).to_have_count(0)
+    hotspot(page, "leena", "Your planner")
+
+
+def capture_notebook_failure(page, label):
+    artifacts = os.getenv("BF_TEST_ARTIFACTS", "qa-artifacts")
+    os.makedirs(artifacts, exist_ok=True)
+    page.screenshot(path=os.path.join(artifacts, f"notebook-failure-{label}.png"), animations="disabled")
+    print("Notebook failure state:", page.evaluate("""() => ({
+        chapter: BF.state.chapter, locked: BF.story.locked,
+        essays: BF.state.notebook,
+        screen: BF.ui.screen,
+        phoneClass: document.getElementById('phone').className,
+        phoneText: document.getElementById('phone').innerText,
+        dialogue: document.getElementById('dlgText').innerText
+    })"""), flush=True)
+
+
 def earn_time_in_library(page, both=False):
     action(page, "leena", "Returns cart", "Shelve the next book")
     action(page, "leena", "Returns cart", "Shelve the next book")
@@ -262,9 +288,7 @@ def earn_time_in_library(page, both=False):
     if both:
         labels.append("Look at the October page")
     for label in labels:
-        action(page, "leena", "Your planner", label)
-        page.get_by_role("button", name="Close the planner").click()
-        hotspot(page, "leena", "Your planner")
+        open_and_close_planner(page, label)
 
 
 def earn_before_checkpoint(browser, immediate_refresh):
@@ -342,6 +366,9 @@ def earn_before_checkpoint(browser, immediate_refresh):
             expect(page.get_by_role("button", name=TIME_PAGE)).to_have_count(0)
             assert page.evaluate("localStorage.getItem('lifeworld.v1')") == "classroom-sentinel"
         print(f"PASS Notebook retention: immediate refresh={immediate_refresh}, title, replay, Continue, new story, reopen", flush=True)
+    except Exception:
+        capture_notebook_failure(page, f"refresh-{immediate_refresh}")
+        raise
     finally:
         context.close()
 
@@ -384,6 +411,9 @@ def migration(browser, mode):
                 persisted = page.evaluate("key => JSON.parse(localStorage.getItem(key))", DISCOVERY)
                 assert set(persisted["essays"]) == expected and len(persisted["essays"]) == len(expected)
         print(f"PASS Notebook migration: {mode}", flush=True)
+    except Exception:
+        capture_notebook_failure(page, mode)
+        raise
     finally:
         context.close()
 
@@ -392,15 +422,19 @@ if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.getenv("BF_CHROME"))
         selected = os.getenv("BF_DOORSTEP_CASE")
+        notebook_only = os.getenv("BF_NOTEBOOK_ONLY") == "1"
         if selected:
             check(browser, selected)
         else:
-            for route in CASES:
-                check(browser, route)
-            check(browser, "refusal", "talk")
-            check(browser, "invitation", "nohave")
+            # Fail early on the new focused cases, but keep all previous
+            # doorstep regressions in the full quality run.
             for refresh in (True, False):
                 earn_before_checkpoint(browser, refresh)
             for mode in ("valid", "malformed", "unsupported", "unavailable"):
                 migration(browser, mode)
+            if not notebook_only:
+                for route in CASES:
+                    check(browser, route)
+                check(browser, "refusal", "talk")
+                check(browser, "invitation", "nohave")
         browser.close()

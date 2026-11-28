@@ -43,3 +43,7 @@ Record precise commit/PR/CI/artifact/deployment identifiers and genuine human va
 ## Current receipt (28 November)
 
 Main and production verified at 836046d853249a699f5c81d7a23972ad642d1959. PR #39 original head 58be977e1dbca061cd3abcdd7a70d7efa47c3e27, quality 46109210382 success 47/47, reduced-motion 46109210314 success. PRs #37 and #38 merged. CodeRabbit r4726144073 source-confirmed. Implementation 260eb4927067c58fad6de52b210f71f2a12c4e99 on draft PR; follow-up in same branch fixes selector and storage-failure notice. No new visual artifacts or independent player review, no new deployment. Local checkout blocked by DNS, browser service balance unavailable. Check latest exact-head CI and review before any merge. No paid review or human participant work conducted. Next focused task: finish 0A gates, then 0B.
+
+### 0A continuation evidence
+
+At a2b893b284a95fa28322d1e2cfabf190f576c066, quality 46128016752 failed before the first-unlock Notebook assertion because the planner close control was unavailable; all earlier chapter smoke, resume and doorstep cases passed. Reduced motion 46128016763 passed. An isolated Chromium reproduction demonstrated stale delayed planner cleanup (BF-005); the specific CI failure remains unproven. Keep runtime overlay ownership changes in 0B. The persistence regression now synchronizes on ordinary planner dismissal and captures failures. Latest exact-head CI/review/visual sign-off still pending. No production promotion.
