@@ -8,7 +8,7 @@
       const W = G.W;
       await G.card('Epilogue', 'Outside Again', 'Noor · the next Saturday');
       await G.scene('noorFlat', {light: 'morning', amb: 'flat', music: 'noor', day: 'Saturday', time: [9, 35], player: 'noor',
-        actors: {noor: {x: 6.4, y: 3.7, dir: 'bl'}}, state: {window: {open: 1}, easel: {progress: .9}, books: {taken: true}, sign: {gone: true}}});
+        actors: {noor: {x: 6.4, y: 3.7, dir: 'bl'}}, state: {window: {open: 1}, easel: {progress: .9}, books: {taken: true}, sign: {gone: true}, deleTrace: {here: G.is('deleTraceShared') === true}}});
       W.items.find(i => i.id === 'bed').unmade = false;
       BF.ui.showHud(true);
       await G.fade(0, 1);
@@ -23,6 +23,9 @@
           W.st('easel', {window: c, progress: 1});
           const lines = {lamp: 'A small warm square. It’s what she saw from the landing. That much she can paint honestly.', curtain: 'Curtains, a little open. A guess, so she paints it lightly, where it can be painted over.', blank: 'She leaves it. Some things are his to fill in.'};
           await G.think(lines[c]);
+        }}],
+        table: () => [{label: 'Look at the painted card', when: () => G.is('deleTraceShared') === true, run: async () => {
+          await G.think('A scrap of card, a single gold line. It was under her door last Sunday morning. No words.');
         }}],
         window: () => [{label: 'Look outside', run: async () => { await G.think('Mara is already outside Ferro’s, holding two coffees and looking up at the building.'); }}],
         kettle: () => [{label: 'Make tea', run: async () => { G.set('kettle', {boiling: true}); G.sfx('kettle'); await G.anim('noor', 'reach', 3.6); G.set('kettle', {boiling: false}); G.thought('Builder’s tea, in the green mug.'); }}],
@@ -121,7 +124,7 @@
       await G.say('mara', 'I’m trying medium hard.', {expr: 'smile'});
     } else {
       const lines = {thanks: 'He texted on Saturday night. “Thanks for sending Noor.” I didn’t send you, I asked. I’m keeping the text anyway.', ok: 'He texted “im ok”. No capitals, no apostrophe. I have read it about forty times.', down: 'He read my message. Two little ticks. That’s the whole update, and I’m taking it.'};
-      await G.say('mara', lines[reply] || lines.down, {expr: 'soft'});
+      await G.say('mara', reply === 'down' && !G.is('readPhone') ? 'I sent a message last Saturday. I don’t know if he saw it.' : (lines[reply] || lines.down), {expr: 'soft'});
       await G.say('mara', 'I’m going to keep asking. Quietly. He’s allowed to keep saying no.', {expr: 'soft'});
     }
     await G.say('mara', 'Did you finish the street?', {expr: 'smile'});
