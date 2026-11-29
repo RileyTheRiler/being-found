@@ -119,7 +119,7 @@ def phone_owner_case(browser):
       u.phone({owner:'Noor', contact:'Test', messages:[{text:'one'}], replies:[{id:'a', label:'Reply A'}]});
     }""")
     page.locator("#phone.show .ph-rep").first.click()
-    page.evaluate("""() => BF.ui.phone({owner:'Noor', contact:'Test', messages:[{text:'two'}], replies:[{id:'b', label:'Reply B'}]})""")
+    page.evaluate("""() => { BF.ui.phone({owner:'Noor', contact:'Test', messages:[{text:'two'}], replies:[{id:'b', label:'Reply B'}]}); }""")
     page.wait_for_timeout(700)
     text = page.locator("#phone").inner_text()
     assert "two" in text and "Reply B" in text, f"reopened phone was blanked by an old close: {text!r}"
