@@ -40,14 +40,17 @@
             G.sfx('switch'); await G.wait(1.4);
             G.sfx('doorClose'); G.set('door', {open: false});
           }},
-          {label: 'Slip the painted card under Noor’s door', when: () => G.is('deleTracePainted') && !G.is('deleTraceShared'), run: async () => {
-            const c = await G.choose('The card has no words.', [{id: 'share', label: 'Leave it for Noor'}, {id: 'keep', label: 'Keep it here'}], {name: 'Dele', thought: true});
-            if (c === 'share') {
-              G.sfx('doorOpen'); G.set('door', {open: true});
-              await G.anim('dele', 'reachLow', .6);
-              G.set('board', {sample: false}); G.flag('deleTraceShared');
-              G.sfx('doorClose'); G.set('door', {open: false});
-            }
+          {label: 'Decide what to do with the painted card', when: () => G.is('deleTracePainted') && !G.is('deleTraceShared'), run: async () => {
+            const c = await G.choose('The card has no words.', [{id: 'share', label: 'Slip it under Noor’s door'}, {id: 'keep', label: 'Keep it here'}], {name: 'Dele', thought: true});
+            if (c !== 'share') return;
+            await G.walkObj('dele', 'board');
+            await G.anim('dele', 'reachLow', .6);
+            G.set('board', {sample: false});
+            await G.walkObj('dele', 'door');
+            G.sfx('doorOpen'); G.set('door', {open: true});
+            await T('I take the card across the landing and slide it under Noor’s door. Then I come back inside.');
+            G.flag('deleTraceShared');
+            G.sfx('doorClose'); G.set('door', {open: false});
           }},
           {label: 'Look at the keys', spot: [1.0, 6.4], run: async () => { G.sfx('keys'); await T('Bike lock. Mara’s spare. The key to Ferro’s from the summer I did the window. I should give that back. I have thought that every week since August.'); }},
         ],

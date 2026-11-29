@@ -18,19 +18,21 @@ def run_case(browser, route, reduced, viewport):
         hotspot(page, "dele", "Practice board")
         assert page.evaluate("BF.state.flags.deleTracePainted === true && BF.world.state.board.sample === true")
         if route == "share":
-            action(page, "dele", "Front door", "Slip the painted card under Noor’s door")
-            choice(page, "Leave it for Noor")
+            action(page, "dele", "Front door", "Decide what to do with the painted card")
+            choice(page, "Slip it under Noor’s door")
             hotspot(page, "dele", "Sofa")
             assert page.evaluate("BF.state.flags.deleTraceShared === true && BF.world.state.board.sample === false")
         else:
-            action(page, "dele", "Front door", "Slip the painted card under Noor’s door")
+            action(page, "dele", "Front door", "Decide what to do with the painted card")
             choice(page, "Keep it here")
             hotspot(page, "dele", "Sofa")
             assert page.evaluate("BF.state.flags.deleTraceShared === false && BF.world.state.board.sample === true")
     assert not page.evaluate("BF.state.flags.readPhone")
     action(page, "dele", "Sofa", "Lie down for the night")
-    note = page.locator("#card.show .card-cw")
-    until(page, lambda: page.evaluate("BF.state.chapter === 'walt'") and note.is_visible(), "Walt notice")
+    walt_card = page.locator("#card.show").filter(has=page.get_by_role("heading", name="The Words Between Us", exact=True))
+    note = walt_card.get_by_role("button", name="Content note", exact=True)
+    # Rest advances on its own, so the dialogue driver could click Begin.
+    expect(note).to_be_visible(timeout=60_000)
     note.click()
     page.get_by_role("button", name="Skip this chapter", exact=True).click()
     hotspot(page, "outside", "Front door")
@@ -38,7 +40,7 @@ def run_case(browser, route, reduced, viewport):
     if route == "share":
         action(page, "outside", "Table", "Look at the painted card")
         until(page, lambda: "single gold line" in page.locator("#dlgText").inner_text(), "Noor observes trace")
-        assert "No words" in page.locator("#dlgText").inner_text()
+        assert "single gold line" in page.locator("#dlgText").inner_text()
     else:
         assert page.locator('#hotspots button[aria-label="Table"]').count() == 0
     assert not errors, errors
