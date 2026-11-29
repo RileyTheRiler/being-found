@@ -487,6 +487,11 @@ BF.art = (() => {
       c.fillText(it.text || 'Ferro’s', w / 2, h * .42);
       if (it.sub) { c.font = `${h * .1}px Georgia`; c.fillText(it.sub, w / 2, h * .72); }
       c.strokeStyle = it.fg || '#e3b448'; c.lineWidth = .03; c.strokeRect(.1, .1, w - .2, h - .2);
+      if (S?.objState(it.id)?.sample) {
+        c.fillStyle = '#f4e8ce'; c.fillRect(w * .64, h * .74, w * .23, h * .16);
+        c.strokeStyle = '#bb8724'; c.lineWidth = .035; c.beginPath();
+        c.moveTo(w * .67, h * .82); c.lineTo(w * .84, h * .79); c.stroke();
+      }
     });
   };
   F.cart = (ctx, it, S) => {
