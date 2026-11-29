@@ -285,6 +285,11 @@ BF.story = (() => {
     }
     return {flags, completed: (save.state.completed || []).filter(id => earlier.includes(id)), log: []};
   }
+  // A deferred entry must not supersede a newer accepted skip, replay or quit.
+  function enterAfterFade(index, from, seconds) {
+    const g = ++gen;
+    ui.fade(1, seconds).then(() => { if (g === gen) play(index, from); });
+  }
   function startChapter(id) {
     const i = chapters.findIndex(c => c.id === id); if (i < 0) return;
     ui.closeScreen();
@@ -299,7 +304,7 @@ BF.story = (() => {
     } else if (chapters[i].defaults) {
       Object.entries(chapters[i].defaults).forEach(([k, v]) => st.set(k, v));
     }
-    ui.fade(1, .3).then(() => { play(i, null); });
+    enterAfterFade(i, null, .3);
   }
   function resumeCheckpoint(save) {
     const index = chapters.findIndex(chapter => chapter.id === save.chapter);
@@ -309,7 +314,7 @@ BF.story = (() => {
     chapterEntries = {...save.chapterEntries};
     st.restore(structuredClone(save.state));
     ui.closeScreen();
-    ui.fade(1, .4).then(() => play(index, save.from));
+    enterAfterFade(index, save.from, .4);
   }
   function skipChapter(id) {
     if (skipPending) return;
@@ -368,7 +373,7 @@ BF.story = (() => {
   function confirmNew() {
     ui.openScreen(`<div class="scr-card narrow"><h2>Start a new story?</h2><p>Your current place in the story will be replaced. ${BF.essayDiscovery.persistent() ? 'Notebook pages you have found stay.' : 'Notebook pages stay in this session, but cannot currently be saved for a reload.'}</p><div class="row"><button type="button" class="btn" data-x="yes">Start again</button><button type="button" class="btn ghost" data-x="no" autofocus>Keep my place</button></div></div>`, {yes: newStory, no: titleScreen});
   }
-  function newStory() { BF.essayDiscovery.migrate(BF.save.read()); chapterEntries = {}; st.reset(); ui.closeScreen(); ui.fade(1, .6).then(() => play(0, null)); }
+  function newStory() { BF.essayDiscovery.migrate(BF.save.read()); chapterEntries = {}; st.reset(); ui.closeScreen(); enterAfterFade(0, null, .6); }
   let screenFrom = null;
   function backFromScreen() { if (screenFrom === 'title') titleScreen(); else if (screenFrom === 'pause') openPause(); else resume(); }
   function openPause() {

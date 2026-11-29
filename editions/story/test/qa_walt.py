@@ -98,6 +98,7 @@ def epilogue(page, outcome, suffix):
     page.locator("#btnNotebook").click()
     expect(page.locator("#screen.show")).to_contain_text(EXPECTED[outcome])
     expect(page.locator("#screen.show")).not_to_contain_text(OLD)
+    page.wait_for_function("getComputedStyle(document.querySelector('#screen')).opacity === '1'")
     page.screenshot(path=str(ART / f"walt-{suffix}-notebook.png"))
     named(page, "Close").click()
     assert page.evaluate("localStorage.getItem('lifeworld.v1')") == "classroom-rooms"
@@ -166,6 +167,26 @@ def case(browser, route, viewport):
             else:
                 page.keyboard.press("Enter")
             epilogue(page, "skipped", route)
+            return
+        if route == "resume-skip-race":
+            begin_visit(page)
+            page.locator("#btnPause").press("Enter")
+            named(page, "Save and return to title").press("Enter")
+            # Freeze browser timers, not game state, to make the competing
+            # resume/skip fades deterministic even on a loaded runner.
+            page.clock.install()
+            page.clock.pause_at(page.evaluate("Date.now() + 100"))
+            page.locator("#screen.show [data-x=cont]").press("Enter")
+            page.keyboard.press("Escape")
+            named(page, "Skip this chapter").press("Enter")
+            saved = page.evaluate("key=>JSON.parse(localStorage.getItem(key))", SAVE)
+            assert saved["chapter"] == "outside"
+            assert saved["state"]["flags"]["waltVisitOutcome"] == "skipped"
+            page.clock.resume()
+            epilogue(page, "skipped", route)
+            saved = page.evaluate("key=>JSON.parse(localStorage.getItem(key))", SAVE)
+            assert saved["chapter"] == "outside"
+            assert saved["state"]["completed"].count("walt") == 1
             return
         if route == "title-skip":
             # Reach the real checkpoint, return to title, use Chapters.
@@ -256,7 +277,7 @@ def case(browser, route, viewport):
 
 if __name__ == "__main__":
     ART.mkdir(parents=True, exist_ok=True)
-    routes = ["early", "declined", "postponed", "stopped", "notice-skip", "title-skip", "pause-skip", "completed", "legacy", "stopped-late", "put-aside", "notice-reload", "protected-door"]
+    routes = ["early", "declined", "postponed", "stopped", "notice-skip", "title-skip", "pause-skip", "completed", "legacy", "stopped-late", "put-aside", "notice-reload", "protected-door", "resume-skip-race"]
     selected = os.getenv("BF_WALT_CASE")
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.getenv("BF_CHROME"))
