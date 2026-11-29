@@ -58,6 +58,7 @@ BF.figure = (() => {
       feet = [[-3 + dv[0] * 20, 2 + dv[1] * 20], [4 + dv[0] * 21, dv[1] * 21]];
     } else {
       feet = [[-4, 1.5], [3.5, -1]];
+      if (pose === 'paintTrace') hipY += 10;
     }
     const hy = hipY + bob;
     const hipC = [0, hy];
@@ -82,6 +83,7 @@ BF.figure = (() => {
       case 'call': hN = [head[0] - 6, head[1] + 4]; item = 'phoneEar'; break;
       case 'knock': hN = add(shN, fwd(22 + osc(18, 3), -8)); break;
       case 'paint': hN = add(shN, fwd(26 + osc(5, 2), -10 + osc(3.3, 6))); item = 'brush'; break;
+      case 'paintTrace': hN = [o.brushTip[0] - dv[0] * 12, o.brushTip[1] - dv[1] * 12 + 6]; item = 'brush'; break;
       case 'stir': case 'cook': hN = add(shN, fwd(22 + osc(6, 3), 12 + osc(6, 1.5))); hF = add(shF, fwd(16, 14)); item = pose === 'stir' ? 'spoon' : null; break;
       case 'pour': hN = add(shN, fwd(22, 8)); hF = add(shF, fwd(18, 14)); item = 'kettle'; break;
       case 'sand': hN = add(shN, fwd(22 + osc(7, 5), 16)); hF = add(shF, fwd(20 + osc(7, 5), 17)); lean += 5; break;
@@ -274,10 +276,12 @@ BF.figure = (() => {
 
   /* ---------- full figure ---------- */
   function draw(ctx, ch, x, y, o) {
-    const S = solve(ch, o);
     const flip = o.dir[1] === 'l';
+    const sc = (ch.h || 1) * (o.scale || 1);
+    if (o.brushTip) o = {...o, brushTip: [(o.brushTip[0] - x) / (flip ? -sc : sc), (o.brushTip[1] - y) / sc]};
+    const S = solve(ch, o);
     ctx.save(); ctx.translate(x, y);
-    const sc = (ch.h || 1) * (o.scale || 1); ctx.scale(flip ? -sc : sc, sc);
+    ctx.scale(flip ? -sc : sc, sc);
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
     // the far arm sits behind the torso; in back views the near arm is drawn first too
     const hF = drawArm(ctx, ch, S, 'F');

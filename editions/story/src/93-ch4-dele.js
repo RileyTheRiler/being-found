@@ -22,6 +22,7 @@
       await G.think('The lamp has been on since Thursday. Turning it off would mean deciding it’s night.', {name: 'Dele'});
       G.close(); await G.stand('dele');
       const T = (t) => G.think(t, {name: 'Dele'});
+      const traceSpot = [8.95, 7.55];
       let doorLooks = 0;
       await G.explore({until: () => G.is('deleEnd'), acts: {
         door: () => [
@@ -43,8 +44,8 @@
           {label: 'Decide what to do with the painted card', when: () => G.is('deleTracePainted') && !G.is('deleTraceShared'), run: async () => {
             const c = await G.choose('The card has no words.', [{id: 'share', label: 'Slip it under Noor’s door'}, {id: 'keep', label: 'Keep it here'}], {name: 'Dele', thought: true});
             if (c !== 'share') return;
-            await G.walkObj('dele', 'board');
-            await G.anim('dele', 'reachLow', .6);
+            await G.walk('dele', ...traceSpot); G.face('dele', 'br');
+            await G.anim('dele', 'reach', .6);
             G.set('board', {sample: false});
             await G.walkObj('dele', 'door');
             G.sfx('doorOpen'); G.set('door', {open: true});
@@ -69,10 +70,19 @@
           {label: 'Look at the practice board', run: async () => {
             await T(G.is('deleTraceShared') ? 'The scrap of card is gone. The board is where I left it.' : G.is('deleTracePainted') ? 'A line of gold on a scrap of card. The edges are still wet.' : 'FERRO’S. I painted the S three times before it sat right. On the real window the F is lifting.');
           }},
-          {label: 'Paint one line on scrap card', when: () => !G.is('deleTracePainted'), run: async () => {
+          {label: 'Paint one line on scrap card', spot: traceSpot, face: 'br', when: () => !G.is('deleTracePainted'), run: async () => {
             G.set('case', {open: true});
-            G.sfx('brush'); await G.anim('dele', 'paint', .8);
-            G.set('board', {sample: true}); G.flag('deleTracePainted');
+            G.sfx('brush');
+            if (!BF.settings.reduced()) {
+              G.set('board', {stroke: 0});
+              G.pose('dele', 'paintTrace');
+              for (let step = 1; step <= 12; step++) {
+                await G.wait(.06);
+                G.set('board', {stroke: step / 12});
+              }
+              G.pose('dele', 'stand');
+            }
+            G.set('board', {stroke: null, sample: true}); G.flag('deleTracePainted');
             await T('The bristles spread. Gold catches on the paper. One line, no lettering.');
           }},
           {label: 'Leave the card here', when: () => G.is('deleTracePainted') && !G.is('deleTraceShared'), run: async () => { await T('It can dry here.'); }},

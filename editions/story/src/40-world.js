@@ -272,7 +272,8 @@ BF.world = (() => {
   function drawActor(ctx, a) {
     const p = P(a.x, a.y, a.z || 0);
     if (!a.seated) shadow(ctx, a.x, a.y, .35, .3, .26);
-    BF.figure.draw(ctx, a.ch, p[0], p[1], {dir: a.dir, pose: a.pose, phase: a.phase, t: W.tFrame + (a.ch.seed || 0), expr: a.expr, talking: a.talking, blink: a.blink, seat: a.seat, item: a.item, arm: a.arm, lookDown: a.lookDown, alpha: a.alpha});
+    const brushTip = a.pose === 'paintTrace' && BF.art.F.boardTraceTip(W.items.find(it => it.id === 'board'), W.state.board.stroke);
+    BF.figure.draw(ctx, a.ch, p[0], p[1], {dir: a.dir, pose: a.pose, phase: a.phase, t: W.tFrame + (a.ch.seed || 0), expr: a.expr, talking: a.talking, blink: a.blink, seat: a.seat, item: a.item, arm: a.arm, lookDown: a.lookDown, alpha: a.alpha, brushTip});
   }
   W.drawActor = drawActor;
 
