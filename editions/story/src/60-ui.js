@@ -194,24 +194,43 @@ BF.ui = (() => {
   };
 
   /* ---------- chapter cards, fades, bars ---------- */
+  // A chapter skip/replay must not let the outgoing card or dialogue
+  // advance the replacement chapter. Full overlay ownership is separate.
+  let cancelCard = null;
+  U.cancelChapterInput = () => {
+    clearInterval(typing); typing = null; keyWaiter = null; keyChoices = null;
+    el.dlg.onclick = null; if (cancelCard) cancelCard();
+    el.card.classList.remove('show'); el.card.innerHTML = '';
+  };
   U.card = (kicker, title, sub, o = {}) => new Promise(res => {
     const c = el.card;
     c.innerHTML = `<div class="card-in"><div class="card-k">${esc(kicker)}</div><h2>${esc(title)}</h2>${sub ? `<div class="card-s">${esc(sub)}</div>` : ''}${o.note ? `<p class="card-note">${esc(o.note)}</p>` : ''}${o.content ? `<button type="button" class="card-cw">Content note</button>` : ''}<button type="button" class="card-go">${o.go || 'Continue'}</button></div>`;
     c.classList.add('show'); U.announce(kicker + '. ' + title + (sub ? '. ' + sub : ''));
     BF.audio.sfx('swell');
-    let t = null; const done = () => { clearTimeout(t); c.classList.remove('show'); U.takeKey(); res(); };
+    let t = null, active = true;
+    const done = () => {
+      if (!active) return;
+      active = false; clearTimeout(t);
+      if (keyWaiter === done) keyWaiter = null;
+      cancelCard = null; c.classList.remove('show'); res();
+    };
+    cancelCard = () => { active = false; clearTimeout(t); if (keyWaiter === done) keyWaiter = null; cancelCard = null; };
     c.querySelector('.card-go').onclick = done;
-    if (o.content) c.querySelector('.card-cw').onclick = e => { e.stopPropagation(); clearTimeout(t); U.contentNote(o.content, o.chapter); };
+    if (o.content) c.querySelector('.card-cw').onclick = e => { e.stopPropagation(); if (!active) return; clearTimeout(t); U.contentNote(o.content, o.chapter); };
     U.waitKey(done);
-    U.focusSoon(() => c.querySelector('.card-go'), c);
+    U.focusSoon(() => active && !U.screen ? c.querySelector('.card-go') : null, c);
     if (!o.content) t = setTimeout(done, (set.reduced() ? 2.2 : 4.2) * 1000);
   });
   U.contentNote = (text, chapter) => {
-    U.openScreen(`<div class="scr-card narrow"><h2>About this chapter</h2><p>${esc(text)}</p><p class="muted">You can pause at any time, and you can skip this chapter from here or later from the Chapters menu.</p><div class="row"><button type="button" class="btn" data-x="back">Back to the story</button><button type="button" class="btn ghost" data-x="skip">Skip this chapter</button></div></div>`, {back: () => U.closeScreen(), skip: () => { U.closeScreen(); BF.story.skipChapter(chapter); }});
+    U.openScreen(`<div class="scr-card narrow" role="dialog" aria-label="About this chapter"><h2>About this chapter</h2><p>${esc(text)}</p><p class="muted">${chapter === 'walt' ? 'You can pause at any time, and you can skip this chapter from here, Pause, or the current chapter in Chapters.' : 'You can skip this chapter from this note or return to the story.'}</p><div class="row"><button type="button" class="btn" data-x="back">Back to the story</button><button type="button" class="btn ghost" data-x="skip">Skip this chapter</button></div></div>`, {back: () => U.closeScreen(), skip: () => BF.story.skipChapter(chapter)}, {name: 'content-note'});
   };
   U.fade = (to, sec = .8) => new Promise(res => { const f = el.fade; const d = set.reduced() ? .15 : sec; f.style.transition = `opacity ${d}s ease`; f.style.opacity = to; setTimeout(res, d * 1000 + 30); });
   U.bars = on => el.bars.classList.toggle('show', !!on);
-  U.title = (html, ms = 3200) => new Promise(res => { const c = el.card; c.innerHTML = `<div class="card-in lite">${html}</div>`; c.classList.add('show'); setTimeout(() => { c.classList.remove('show'); setTimeout(res, 600); }, ms); });
+  U.title = (html, ms = 3200) => new Promise(res => {
+    const c = el.card; c.innerHTML = `<div class="card-in lite">${html}</div>`; c.classList.add('show');
+    let timer = setTimeout(() => { c.classList.remove('show'); timer = setTimeout(() => { cancelCard = null; res(); }, 600); }, ms);
+    cancelCard = () => { clearTimeout(timer); cancelCard = null; };
+  });
 
   /* ---------- full screens: title, pause, settings, chapters, notebook ---------- */
   let screenKeys = null, lastFocus = null;
@@ -225,7 +244,7 @@ BF.ui = (() => {
   };
   U.closeScreen = () => { el.screen.className = 'screen'; el.screen.setAttribute('aria-hidden', 'true'); el.screen.innerHTML = ''; U.screen = null; if (lastFocus && lastFocus.focus) try { lastFocus.focus({preventScroll: true}); } catch (e) {} };
   U.trapTab = e => { // keep focus within an open screen or dialog
-    const root = U.screen ? el.screen : (el.phone.classList.contains('show') ? el.phone : (dlgOpen && !el.dlgChoices.hidden ? el.dlg : null));
+    const root = U.screen ? el.screen : (el.card.classList.contains('show') ? el.card : el.phone.classList.contains('show') ? el.phone : (dlgOpen && !el.dlgChoices.hidden ? el.dlg : null));
     if (!root) return false;
     const f = [...root.querySelectorAll('button,input,select,[tabindex="0"],a[href]')].filter(n => !n.disabled && n.offsetParent !== null);
     if (!f.length) return false; const i = f.indexOf(document.activeElement);

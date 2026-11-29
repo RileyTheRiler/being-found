@@ -39,7 +39,7 @@ BF.notebook = (() => {
       <p>That is one reason Mara keeps texting, and keeps her texts light.</p>`,
       refs: ['Ratcliffe, M. “The interpersonal structure of depression.” <i>Psychoanalytic Psychotherapy</i> 32(2), 2018.']},
     between: {title: 'Understanding happens between people', scene: 'Chapter Five',
-      body: `<p>In Walt’s kitchen, understanding is something Mara and Walt build together: a pause, a pointed finger, a circle drawn in the air, a word written in pencil.</p>
+      body: `<p>When Walt and Mara talk in the kitchen, understanding is something they can build together: a pause, a pointed finger, a circle drawn in the air, a word written in pencil.</p>
       <p>Ratcliffe argues that most everyday understanding of other people does not come from privately working out their beliefs and desires. It comes from shared situations, from perceiving expression and gesture, and from talking things through.</p>
       <p>Speech-language pathologists use related ideas. <b>Supported conversation</b> gives a person with aphasia time, writes down key words, and checks meaning with yes-or-no questions, so the person’s competence can show. The <b>Life Participation Approach to Aphasia</b> puts the person’s own goals, such as a toast at a birthday, at the centre of therapy.</p>`,
       refs: ['Ratcliffe, M. <i>Rethinking Commonsense Psychology</i> (Palgrave, 2007), chapters 6 and 7.', 'Kagan, A. “Supported conversation for adults with aphasia.” <i>Aphasiology</i> 12(9), 1998.', 'LPAA Project Group. “Life participation approach to aphasia: a statement of values for the future.” <i>The ASHA Leader</i>, 2000.']},
@@ -49,7 +49,7 @@ BF.notebook = (() => {
       <p>An exploration can also stall, for example when the other person does not feel understood. That is part of it, too.</p>`,
       refs: [`Ratcliffe, M. ${EoD}, chapter “Empathy as Exploration”, pp. 242–249.`]},
     partial: {title: 'Understood, partly', scene: 'Outside Again',
-      body: `<p>Noor never sees Dele’s evening. Mara will hear about Walt’s toast secondhand. Leena tells Noor exactly as much as she wants to. Everyone in this story understands everyone else partly.</p>
+      body: `<p>Noor never sees Dele’s evening. Mara does not know how Walt’s birthday plans will turn out. Leena tells Noor exactly as much as she wants to. Everyone in this story understands everyone else partly.</p>
       <p>Ratcliffe rejects the idea that this makes understanding impossible. Empathy with a world unlike your own is possible, he argues, and it has limits. You can grasp something real about another person without being able to grasp, or describe, all of it.</p>
       <p>That is what the title means: the possibility of being understood without having to be understood completely.</p>`,
       refs: ['Ratcliffe, M. “Phenomenology as a form of empathy.” <i>Inquiry</i> 55(5), 2012.']},

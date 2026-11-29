@@ -33,7 +33,7 @@ CASES = {
 }
 
 
-def until(page, predicate, label):
+def until(page, predicate, label, *, click_timeout=1000):
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
         if predicate():
@@ -45,7 +45,7 @@ def until(page, predicate, label):
         control = card_button if card_button.is_visible() else next_button
         if control.is_visible():
             try:
-                control.click(timeout=1000)
+                control.click(timeout=click_timeout)
             except PlaywrightTimeoutError:
                 if control.is_visible() and not (control is next_button and card_button.is_visible()):
                     raise
@@ -54,22 +54,22 @@ def until(page, predicate, label):
     raise AssertionError(f"Timed out: {label}; dialogue={page.locator('#dlgText').inner_text()!r}")
 
 
-def choice(page, label):
+def choice(page, label, *, click_timeout=1000):
     button = page.locator("#dialogue.show #dlgChoices").get_by_role("button", name=label, exact=True)
-    until(page, button.is_visible, label)
+    until(page, button.is_visible, label, click_timeout=click_timeout)
     button.click()
 
 
-def hotspot(page, chapter, name):
+def hotspot(page, chapter, name, *, click_timeout=1000):
     button = page.locator("#hotspots").get_by_role("button", name=name, exact=True)
     def ready():
         return page.evaluate("(ch) => BF.state.chapter === ch && !!BF.story.exploring && !BF.story.locked", chapter) and button.count() == 1
-    until(page, ready, f"{chapter}: {name}")
+    until(page, ready, f"{chapter}: {name}", click_timeout=click_timeout)
     return button
 
 
-def action(page, chapter, name, label):
-    hotspot(page, chapter, name).press("Enter")
+def action(page, chapter, name, label, *, click_timeout=1000):
+    hotspot(page, chapter, name, click_timeout=click_timeout).press("Enter")
     page.locator("#actions.show").get_by_role("button", name=label, exact=True).click()
 
 
