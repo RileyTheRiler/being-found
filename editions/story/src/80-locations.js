@@ -97,6 +97,11 @@ BF.locations = (() => {
         const s = W.state; if ((s.tea || {}).made) BF.art.prop.cup(ctx, 3.6, 4.8, 1.56, '#f2efe8', {full: !(s.tea || {}).drunk});
         if ((s.breakfast || {}).made) BF.art.prop.plate(ctx, 4.3, 4.9, 1.56, !(s.breakfast || {}).eaten);
         if (!(s.books || {}).taken) BF.art.prop.books(ctx, 3.3, 5.1, 1.56, 2);
+        if (s.deleTrace?.here) face(ctx, [3.55, 4.55, 1.57], [1, 0, 0], [0, 1, 0], c => {
+          c.fillStyle = '#f4e8ce'; c.fillRect(0, 0, .75, .45);
+          c.strokeStyle = '#bb8724'; c.lineWidth = .065; c.beginPath();
+          c.moveTo(.1, .28); c.lineTo(.64, .16); c.stroke();
+        });
       }},
       {id: 'nightProps', type: 'prop', x: 8.2, y: .4, w: .8, d: .8, z: 1.1, layer: 1, block: false, draw(ctx, W) { if (!(W.state.phone || {}).taken) BF.art.prop.phone(ctx, 8.45, .55, 1.12); }},
     ],

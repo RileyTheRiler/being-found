@@ -1,3 +1,19 @@
+### End-of-stroke reach (29 November)
+
+An independent source review of `2d7d822670e531ff20d92c528352a60df0f2a26f` found the brush grip could exceed the arm’s reach as it approached the end of the line. The adjusted stance occupies a walkable tile and keeps both endpoints within reach. A local normal-motion capture shows the hand, brush and card in contact near the end of the stroke. Verify the final exact-head CI and preview before participant sessions. Keep issue #42 separate from this prototype.
+
+### Brush contact check (29 November)
+
+Draft PR #52 at `98a04343866e4244f33dddb3c1e46155d3cd2817` built locally and matched its READY preview (deployment `dpl_CvEFkH3AmfwDU3cY4S1yxkoAHg2T`). All six local Playwright routes passed. The exact preview also passed normal-speed keyboard sharing and emulated touch with Walt and Outside checkpoint reload, Noor's observation, and Chapters replay followed by Dele skip. CodeRabbit covered that SHA with no actionable findings. A frame during painting showed the old brush moving above the card. This follow-up places Dele in front of the board and uses the same point for the brush tip and drawn stroke. Reduced motion reveals the completed line without the moving brush. Recheck the final exact head before inviting participants. No first-time human observations yet.
+
+### Dele prototype verification and transfer correction (29 November)
+
+Main and Vercel production matched `2d714f0b2f6820abdb69b23aaa910a828e0652d4`, READY deployment `dpl_9Q7DCjVoxkpjNav4NE23HRaXp9UC`. Draft PR #52 head `caf20962e79c65c1d8284c94ff0235de0263bd6e` built in Actions run [46311705779](https://github.com/RileyTheRiler/being-found/actions/runs/46311705779). Existing Story regressions passed; prototype untouched passed in reduced motion, then normal motion timed out waiting for Walt’s note. The rendered wait now leaves Walt’s Begin alone. Live normal-motion keyboard/pointer preview play reached Noor’s table after sharing, unread sofa rest and Walt skip. The original share reach occurred at Dele’s own door. The correction returns Dele to the board for pickup and explicitly narrates the crossing and return after his choice. Verify the changed head’s CI, preview and independent review. Issue #51 remains open for 2–3 consenting first-time players. Keep the PR draft and hold #42 separately.
+
+### Draft Dele evening trace prototype (29 November)
+
+Branch `prototype/dele-evening-trace`, baseline `2d714f0b2f6820abdb69b23aaa910a828e0652d4` (PRs #40/#41 merged, Vercel production alias verified). Issues #42–#51 created from review intake. #50 is a bounded draft experiment: optional brush line on scrap card, leave private or explicitly share under Noor's door; Noor can inspect the visible card next Saturday without inferred meaning. Lamp/sofa can end evening with phone unread, neutral wording for unread/unknown. No attendance redesign, scores, new input mechanic or Classroom change. New browser test qa_dele_prototype.py and protocol editions/story/design/DELE_PROTOTYPE_PLAYTEST.md. Exact-head build, QA, preview, independent review, and 2–3 consenting first-time human observations (issue #51) are outstanding; no human playtest has occurred. Keep draft. Do not infer recovery from the mark. Next: verify exact CI and preview, address defects, run protocol, then retain/revise/remove rather than extend blindly.
+
 ### Story UI ownership, painted overlays and hotspot targets (29 November)
 
 Branch `fix/story-ui-ownership`, based on PR #40's merged head. From the independent code review (Claude, 29 Nov).

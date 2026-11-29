@@ -44,6 +44,7 @@ CASES = (
     ("Story Edition checkpoint restoration", (PY, "editions/story/test/qa_resume.py")),
     ("Story Edition doorstep attribution", (PY, "editions/story/test/qa_doorstep.py")),
     ("Story Edition Walt agency", (PY, "editions/story/test/qa_walt.py")),
+    ("Story Edition Dele prototype", (PY, "editions/story/test/qa_dele_prototype.py")),
     ("tablet Guide orientation and target sizes", (PY, "qa_tablet_guide.py")),
     ("lying resident on bed: player and NPC", (PY, "qa_lying_bed.py")),
     ("character motion and sofa", (PY, "qa_character_motion.py")),

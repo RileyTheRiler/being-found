@@ -7,6 +7,8 @@
     defaults: {deleOutcome: 'visit'},
     async run(G) {
       const W = G.W, out = G.is('deleOutcome') || 'home';
+      // Prototype: the trace is an authored object, not a recovery score.
+      G.flag('deleTracePainted', false); G.flag('deleTraceShared', false);
       await G.card('Chapter Four', 'The Same Door', 'Dele · later that Saturday', {note: 'This chapter is told from Dele’s side. Noor will never see it. It is one authored story, not a picture of how depression feels for everyone.', content: 'Dele is in a low period. He is safe, and nothing frightening happens. The chapter is quiet, and you can skip it.', chapter: 'dele', go: 'Begin'});
       await G.scene('deleFlat', {light: 'night', amb: 'deleRain', music: 'dele', day: 'Saturday', time: [21, 40], player: 'dele', who: 'Dele',
         actors: {dele: {x: 2.6, y: 4.4, dir: 'fl', lie: 'sofa', expr: 'tired'}},
@@ -20,6 +22,7 @@
       await G.think('The lamp has been on since Thursday. Turning it off would mean deciding it’s night.', {name: 'Dele'});
       G.close(); await G.stand('dele');
       const T = (t) => G.think(t, {name: 'Dele'});
+      const traceSpot = [9.30, 7.50];
       let doorLooks = 0;
       await G.explore({until: () => G.is('deleEnd'), acts: {
         door: () => [
@@ -38,6 +41,18 @@
             G.sfx('switch'); await G.wait(1.4);
             G.sfx('doorClose'); G.set('door', {open: false});
           }},
+          {label: 'Decide what to do with the painted card', when: () => G.is('deleTracePainted') && !G.is('deleTraceShared'), run: async () => {
+            const c = await G.choose('The card has no words.', [{id: 'share', label: 'Slip it under Noor’s door'}, {id: 'keep', label: 'Keep it here'}], {name: 'Dele', thought: true});
+            if (c !== 'share') return;
+            await G.walk('dele', ...traceSpot); G.face('dele', 'br');
+            await G.anim('dele', 'reach', .6);
+            G.set('board', {sample: false});
+            await G.walkObj('dele', 'door');
+            G.sfx('doorOpen'); G.set('door', {open: true});
+            await T('I take the card across the landing and slide it under Noor’s door. Then I come back inside.');
+            G.flag('deleTraceShared');
+            G.sfx('doorClose'); G.set('door', {open: false});
+          }},
           {label: 'Look at the keys', spot: [1.0, 6.4], run: async () => { G.sfx('keys'); await T('Bike lock. Mara’s spare. The key to Ferro’s from the summer I did the window. I should give that back. I have thought that every week since August.'); }},
         ],
         phone: () => [{label: 'Look at your phone', run: async () => { await phone(G, out); }}],
@@ -51,7 +66,27 @@
           }},
           {label: 'Close it', when: () => G.get('case').open, run: async () => { await G.anim('dele', 'reachLow', .7); G.set('case', {open: false}); G.sfx('doorClose'); }},
         ],
-        board: () => [{label: 'Look at the practice board', run: async () => { await T('FERRO’S. I painted the S three times before it sat right. On the real window the F is lifting. Sami hasn’t said anything. He wouldn’t.'); }}],
+        board: () => [
+          {label: 'Look at the practice board', run: async () => {
+            await T(G.is('deleTraceShared') ? 'The scrap of card is gone. The board is where I left it.' : G.is('deleTracePainted') ? 'A line of gold on a scrap of card. The edges are still wet.' : 'FERRO’S. I painted the S three times before it sat right. On the real window the F is lifting.');
+          }},
+          {label: 'Paint one line on scrap card', spot: traceSpot, face: 'br', when: () => !G.is('deleTracePainted'), run: async () => {
+            G.set('case', {open: true});
+            G.sfx('brush');
+            if (!BF.settings.reduced()) {
+              G.set('board', {stroke: 0});
+              G.pose('dele', 'paintTrace');
+              for (let step = 1; step <= 12; step++) {
+                await G.wait(.06);
+                G.set('board', {stroke: step / 12});
+              }
+              G.pose('dele', 'stand');
+            }
+            G.set('board', {stroke: null, sample: true}); G.flag('deleTracePainted');
+            await T('The bristles spread. Gold catches on the paper. One line, no lettering.');
+          }},
+          {label: 'Leave the card here', when: () => G.is('deleTracePainted') && !G.is('deleTraceShared'), run: async () => { await T('It can dry here.'); }},
+        ],
         kettle: () => [{label: 'Make tea', run: async () => {
           G.set('kettle', {boiling: true}); G.sfx('kettle'); await G.anim('dele', 'reach', 3.6); G.set('kettle', {boiling: false}); G.sfx('pour'); await G.anim('dele', 'pour', 1.2);
           G.actor('dele').item = 'cup'; G.addTime(8); await T('Tea, then. Something warm to hold.');
@@ -79,7 +114,7 @@
           }},
         ],
         sofa: () => [{label: 'Sit down', run: async () => { await G.sit('dele', 'sofa'); await G.wait(2.5); await G.stand('dele'); }},
-          {label: 'Lie down for the night', when: () => G.is('readPhone'), run: async () => { G.flag('lampChoice', 'on'); G.flag('deleEnd'); G.lie('dele', 'sofa'); await G.wait(2); }}],
+          {label: 'Lie down for the night', run: async () => { G.flag('lampChoice', 'on'); G.flag('deleEnd'); G.lie('dele', 'sofa'); await G.wait(2); }}],
         photo: () => [{label: 'Look at the photo', run: async () => { await T('Last spring, outside Ferro’s. Noor said something and I laughed. I can’t remember what she said. I remember laughing.'); }}],
         shelf: () => [{label: G.is('radio') ? 'Turn the radio off' : 'Turn the radio on', run: async () => {
           G.sfx('switch'); G.flag('radio', !G.is('radio'));
@@ -87,11 +122,11 @@
         }}],
         lettering: () => [{label: 'Look at the framed lettering', run: async () => { await T('The test piece for the bakery. I was proud of that. I remember being proud of it, which is a different thing.'); }}],
         lamp: () => [
-          {label: 'Turn off the lamp', when: () => G.is('readPhone'), run: async () => { G.sfx('switch'); G.set('winlamp', {on: false}); G.flag('lampChoice', 'off'); await G.wait(1.2); await T('Night, then.'); G.flag('deleEnd'); }},
-          {label: 'Leave it on', when: () => G.is('readPhone'), run: async () => { G.flag('lampChoice', 'on'); await T('Not yet.'); G.flag('deleEnd'); }},
-          {label: 'Look at the lamp', when: () => !G.is('readPhone'), run: async () => { await T('Mara bought it for the flat-warming. It has been the brightest thing in here for three days.'); }},
+          {label: 'Turn off the lamp', run: async () => { G.sfx('switch'); G.set('winlamp', {on: false}); G.flag('lampChoice', 'off'); await G.wait(1.2); await T('Night, then.'); G.flag('deleEnd'); }},
+          {label: 'Leave it on', run: async () => { G.flag('lampChoice', 'on'); await T('Not yet.'); G.flag('deleEnd'); }},
+          {label: 'Look at the lamp', run: async () => { await T('Mara bought it for the flat-warming. It has been the brightest thing in here for three days.'); }},
         ],
-      }, hint: 'The phone has been buzzing face down on the table.', hintAfter: 40});
+      }, hint: 'The room is yours to spend time in. The phone, board, and lamp can wait.', hintAfter: 40});
       await G.fade(1, 1.6);
       // the street outside, in the rain
       await G.scene('street', {light: 'rainy', amb: 'streetNight', ambExtra: ['rain'], music: 'dele', time: [23, 52], who: 'Linden Row'});

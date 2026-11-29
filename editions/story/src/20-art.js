@@ -487,7 +487,22 @@ BF.art = (() => {
       c.fillText(it.text || 'Ferro’s', w / 2, h * .42);
       if (it.sub) { c.font = `${h * .1}px Georgia`; c.fillText(it.sub, w / 2, h * .72); }
       c.strokeStyle = it.fg || '#e3b448'; c.lineWidth = .03; c.strokeRect(.1, .1, w - .2, h - .2);
+      const trace = S?.objState(it.id);
+      if (trace?.sample || trace?.stroke != null) {
+        c.fillStyle = '#f4e8ce'; c.fillRect(w * .64, h * .08, w * .23, h * .16);
+        c.strokeStyle = '#bb8724'; c.lineWidth = .035; c.beginPath();
+        const [x, y] = boardTracePoint(it, trace.stroke ?? 1);
+        const [startX, startY] = boardTracePoint(it, 0);
+        c.moveTo(startX, startY); c.lineTo(x, y); c.stroke();
+      }
     });
+  };
+  function boardTracePoint(it, progress) {
+    return [it.w * (.67 + .17 * progress), it.h * (.16 - .03 * progress)];
+  }
+  F.boardTraceTip = (it, progress) => {
+    const [x, y] = boardTracePoint(it, progress);
+    return P(it.x + x, it.y + .25 + .12 * y, it.h - y);
   };
   F.cart = (ctx, it, S) => {
     const {x, y} = it, st = S && S.objState ? S.objState(it.id) || {} : {}; const left = st.left ?? 3;
