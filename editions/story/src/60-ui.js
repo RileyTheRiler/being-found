@@ -31,6 +31,12 @@ BF.ui = (() => {
   /* focus an element once its panel has finished appearing */
   U.focusSoon = (getEl, root) => { [30, 180, 420].forEach(ms => setTimeout(() => { const e = getEl(); if (!e) return; if (root && root.contains(document.activeElement) && document.activeElement !== document.body) return; e.focus({preventScroll: true}); }, ms)); };
   U.announce = t => { el.live.textContent = ''; setTimeout(() => el.live.textContent = t, 30); };
+  /* Owned timers. A delayed callback runs only while its owner is current:
+     reopening the same overlay, or a chapter change (resetOwners), retires it. */
+  const owners = {};
+  U.own = name => { const t = owners[name] = (owners[name] || 0) + 1; return () => owners[name] === t; };
+  U.after = (ms, fn, isCurrent) => setTimeout(() => { if (!isCurrent || isCurrent()) fn(); }, ms);
+  U.resetOwners = () => { for (const k in owners) owners[k]++; };
 
   /* ---------- HUD ---------- */
   U.hud = (who, time) => { if (who !== undefined) el.who.textContent = who; if (time !== undefined) el.time.textContent = time; };
@@ -47,7 +53,7 @@ BF.ui = (() => {
     const done = () => { clearTimeout(capTimer); el.caption.classList.remove('show'); capResolve = null; el.caption.onclick = null; res(); };
     capResolve = done;
     if (o.wait) { el.caption.onclick = done; U.waitKey(done); }
-    else { const ms = (o.hold ? o.hold * 1000 : Math.max(2600, text.length * 55 + 1200) * (set.get('textSpeed') > 1.5 ? .7 : 1)) / (BF.time.scale || 1); capTimer = setTimeout(done, ms); el.caption.onclick = done; }
+    else { const sec = (o.hold ? o.hold * 1000 : Math.max(2600, text.length * 55 + 1200) * (set.get('textSpeed') > 1.5 ? .7 : 1)) / 1000; const mine = U.own('caption'); BF.time.wait(sec).then(() => { if (mine() && capResolve === done) done(); }); el.caption.onclick = done; }
   });
   U.clearCaption = () => { if (capResolve) capResolve(); };
   let keyWaiter = null;
@@ -148,7 +154,7 @@ BF.ui = (() => {
   /* ---------- hotspots for keyboard and screen readers ---------- */
   let hsList = [];
   U.setHotspots = (objs, onAct) => {
-    el.hot.innerHTML = ''; hsList = [];
+    el.hot.innerHTML = ''; hsList = []; hsKey = '';
     objs.forEach(o => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'hs'; b.textContent = o.name; b.setAttribute('aria-label', o.name);
       b.onfocus = () => { BF.world.focusObj = o; showPrompt(o); }; b.onblur = () => { if (BF.world.focusObj === o) BF.world.focusObj = null; hidePrompt(); };
@@ -157,9 +163,31 @@ BF.ui = (() => {
     });
   };
   U.clearHotspots = () => { el.hot.innerHTML = ''; hsList = []; };
+  // Place each accessible hotspot on a point that canvas picking resolves to the
+  // same object, so activating the button's centre (voice control, switch
+  // scanning) opens that object. Recomputed only when the view changes.
+  let hsKey = '', hsAt = 0;
+  function hotspotPoint(W, o) {
+    const poly = W.objPoly(o); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    poly.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+    const c = W.objCenter(o), top = W.toScreen(c[0], c[1], c[2]);
+    const tries = [top, [(x0 + x1) / 2, (y0 + y1) / 2]];
+    for (const fy of [.5, .3, .7, .15, .85]) for (const fx of [.5, .3, .7, .15, .85]) tries.push([x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy]);
+    for (const t of tries) if (W.pick(t[0], t[1]) === o) return t;
+    return top;
+  }
   function positionHotspots() {
     const W = BF.world;
-    hsList.forEach(([b, o]) => { const c = W.objCenter(o), p = W.toScreen(c[0], c[1], c[2]); b.style.transform = `translate(${p[0] - 40}px,${p[1] - 20}px)`; b.hidden = !!(o.hidden || (o.when && !o.when(W))); });
+    const key = [Math.round(W.cam.x), Math.round(W.cam.y), W.cam.z.toFixed(3), W.vw, W.vh, hsList.length].join(','), now = performance.now();
+    const fresh = key !== hsKey && now - hsAt > 150;
+    if (fresh) { hsKey = key; hsAt = now; }
+    hsList.forEach(h => {
+      const [b, o] = h; const hide = !!(o.hidden || (o.when && !o.when(W)));
+      if (b.hidden !== hide) b.hidden = hide;
+      if (hide) return;
+      // People move without the camera moving: refresh their targets on the same throttle.
+      if (fresh || !h[2] || (o.actor && now - (h[3] || 0) > 150)) { h[2] = hotspotPoint(W, o); h[3] = now; const tf = `translate(${Math.round(h[2][0] - 40)}px,${Math.round(h[2][1] - 20)}px)`; if (b.style.transform !== tf) b.style.transform = tf; }
+    });
     if (promptObj) { const c = W.objCenter(promptObj), p = W.toScreen(c[0], c[1], (promptObj.box[5] ?? 1) + .9); el.prompt.style.transform = `translate(${p[0]}px,${p[1] - 26}px) translate(-50%,-100%)`; }
   }
   let promptObj = null;
@@ -173,7 +201,8 @@ BF.ui = (() => {
     const msgs = o.messages.map(m => `<div class="msg ${m.me ? 'me' : 'them'}">${m.time ? `<span class="mt">${esc(m.time)}</span>` : ''}${esc(m.text)}</div>`).join('');
     p.innerHTML = `<div class="ph-body" role="dialog" aria-label="${esc(o.owner)}’s phone"><div class="ph-top"><span>${esc(o.clock || '')}</span><span>${esc(o.contact)}</span><span></span></div><div class="ph-msgs">${msgs}</div><div class="ph-replies"></div></div>`;
     const rep = p.querySelector('.ph-replies');
-    const close = id => { p.classList.remove('show'); setTimeout(() => p.innerHTML = '', 400); keyChoices = null; res(id); };
+    const mine = U.own('phone');
+    const close = id => { p.classList.remove('show'); U.after(400, () => p.innerHTML = '', mine); keyChoices = null; res(id); };
     (o.replies || []).forEach((r, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ph-rep' + (r.quiet ? ' quiet' : ''); b.innerHTML = `<span class="num" aria-hidden="true">${i + 1}</span>${esc(r.label)}`; b.onclick = () => { if (r.text) { const d = document.createElement('div'); d.className = 'msg me'; d.textContent = r.text; p.querySelector('.ph-msgs').appendChild(d); BF.audio.sfx('ping'); rep.innerHTML = ''; setTimeout(() => close(r.id), 1100); } else close(r.id); }; rep.appendChild(b); });
     if (!(o.replies || []).length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ph-rep quiet'; b.textContent = 'Put the phone down'; b.onclick = () => close(null); rep.appendChild(b); }
     keyChoices = [...rep.children].map(b => () => b.click());
@@ -184,13 +213,14 @@ BF.ui = (() => {
 
   /* ---------- notebook toast ---------- */
   let toastTimer;
+  U.clearToast = () => { clearTimeout(toastTimer); U.own('toast'); el.toast.classList.remove('show'); };
   U.toast = (title, onOpen) => {
     if (!set.get('notebookPrompts')) return;
     el.toast.innerHTML = `<span class="t-ico">${ICON.book}</span><span class="t-txt"><span class="t-k">New page in your notebook</span><span class="t-t">${esc(title)}</span></span><button type="button" class="t-open">Read</button><button type="button" class="t-x" aria-label="Dismiss">×</button>`;
     el.toast.classList.add('show'); BF.audio.sfx('chime');
     el.toast.querySelector('.t-open').onclick = () => { el.toast.classList.remove('show'); onOpen(); };
     el.toast.querySelector('.t-x').onclick = () => el.toast.classList.remove('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.toast.classList.remove('show'), 9000);
+    clearTimeout(toastTimer); const mine = U.own('toast'); toastTimer = U.after(9000, () => el.toast.classList.remove('show'), mine);
   };
 
   /* ---------- chapter cards, fades, bars ---------- */

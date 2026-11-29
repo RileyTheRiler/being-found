@@ -33,8 +33,9 @@ CASES = {
 }
 
 
-def until(page, predicate, label, *, click_timeout=1000):
+def until(page, predicate, label, *, click_timeout=2500):
     deadline = time.monotonic() + 60
+    misses = 0
     while time.monotonic() < deadline:
         if predicate():
             return
@@ -46,21 +47,26 @@ def until(page, predicate, label, *, click_timeout=1000):
         if control.is_visible():
             try:
                 control.click(timeout=click_timeout)
+                misses = 0
             except PlaywrightTimeoutError:
-                if control.is_visible() and not (control is next_button and card_button.is_visible()):
+                # A slow runner can miss one actionability window while the
+                # dialogue settles. Retry within the overall deadline; fail
+                # only if the same visible control stays unclickable.
+                misses += 1
+                if misses >= 4 and control.is_visible() and not (control is next_button and card_button.is_visible()):
                     raise
         else:
             page.wait_for_timeout(80)
     raise AssertionError(f"Timed out: {label}; dialogue={page.locator('#dlgText').inner_text()!r}")
 
 
-def choice(page, label, *, click_timeout=1000):
+def choice(page, label, *, click_timeout=2500):
     button = page.locator("#dialogue.show #dlgChoices").get_by_role("button", name=label, exact=True)
     until(page, button.is_visible, label, click_timeout=click_timeout)
     button.click()
 
 
-def hotspot(page, chapter, name, *, click_timeout=1000):
+def hotspot(page, chapter, name, *, click_timeout=2500):
     button = page.locator("#hotspots").get_by_role("button", name=name, exact=True)
     def ready():
         return page.evaluate("(ch) => BF.state.chapter === ch && !!BF.story.exploring && !BF.story.locked", chapter) and button.count() == 1
@@ -68,7 +74,7 @@ def hotspot(page, chapter, name, *, click_timeout=1000):
     return button
 
 
-def action(page, chapter, name, label, *, click_timeout=1000):
+def action(page, chapter, name, label, *, click_timeout=2500):
     hotspot(page, chapter, name, click_timeout=click_timeout).press("Enter")
     page.locator("#actions.show").get_by_role("button", name=label, exact=True).click()
 

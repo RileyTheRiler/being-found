@@ -10,7 +10,8 @@ BF.kit = (() => {
     for (let i = 0; i < 35; i++) { const n = i - (o.offset || 0) + 1; const ok = n >= 1 && n <= (o.len || 30); const cls = ok && o.days && o.days[n] ? o.days[n] : ''; cells += `<div class="pl-d ${o.animate && cls === 'on' ? '' : cls}" data-n="${ok ? n : ''}" data-c="${cls}">${ok ? n : ''}<i></i></div>`; }
     p.innerHTML = `<div class="ph-body" role="dialog" aria-label="Planner, ${esc(o.title)}"><div class="pl-head">${esc(o.title)}<small>${esc(o.sub || '')}</small></div><div class="pl-grid">${cells}</div>${o.note ? `<p class="pl-note">${esc(o.note)}</p>` : ''}<div class="ph-replies"></div></div>`;
     const rep = p.querySelector('.ph-replies');
-    const close = id => { p.classList.remove('show'); setTimeout(() => { p.innerHTML = ''; p.classList.remove('planner'); }, 400); res(id); };
+    const mine = BF.ui.own('phone');
+    const close = id => { p.classList.remove('show'); BF.ui.after(400, () => { p.innerHTML = ''; p.classList.remove('planner'); }, mine); res(id); };
     (o.replies || [{id: null, label: 'Close the planner'}]).forEach((r, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ph-rep'; b.innerHTML = `<span class="num" aria-hidden="true">${i + 1}</span>${esc(r.label)}`; b.onclick = () => close(r.id); rep.appendChild(b); });
     p.classList.add('show');
     if (o.animate) { const on = [...p.querySelectorAll('.pl-d[data-c="on"]')]; on.forEach((c, i) => setTimeout(() => { c.classList.add('on'); if (i % 3 === 0) BF.audio.sfx('write'); }, (BF.settings.reduced() ? 0 : 260) * i + 300)); }
