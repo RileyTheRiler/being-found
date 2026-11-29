@@ -1,3 +1,7 @@
+### End-of-stroke reach (29 November)
+
+An independent source review of `2d7d822670e531ff20d92c528352a60df0f2a26f` found the brush grip could exceed the arm’s reach as it approached the end of the line. The adjusted stance occupies a walkable tile and keeps both endpoints within reach. A local normal-motion capture shows the hand, brush and card in contact near the end of the stroke. Verify the final exact-head CI and preview before participant sessions. Keep issue #42 separate from this prototype.
+
 ### Brush contact check (29 November)
 
 Draft PR #52 at `98a04343866e4244f33dddb3c1e46155d3cd2817` built locally and matched its READY preview (deployment `dpl_CvEFkH3AmfwDU3cY4S1yxkoAHg2T`). All six local Playwright routes passed. The exact preview also passed normal-speed keyboard sharing and emulated touch with Walt and Outside checkpoint reload, Noor's observation, and Chapters replay followed by Dele skip. CodeRabbit covered that SHA with no actionable findings. A frame during painting showed the old brush moving above the card. This follow-up places Dele in front of the board and uses the same point for the brush tip and drawn stroke. Reduced motion reveals the completed line without the moving brush. Recheck the final exact head before inviting participants. No first-time human observations yet.

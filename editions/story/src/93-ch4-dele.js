@@ -22,7 +22,7 @@
       await G.think('The lamp has been on since Thursday. Turning it off would mean deciding it’s night.', {name: 'Dele'});
       G.close(); await G.stand('dele');
       const T = (t) => G.think(t, {name: 'Dele'});
-      const traceSpot = [8.95, 7.55];
+      const traceSpot = [9.30, 7.50];
       let doorLooks = 0;
       await G.explore({until: () => G.is('deleEnd'), acts: {
         door: () => [
