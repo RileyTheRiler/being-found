@@ -1,3 +1,7 @@
+### Draft Dele evening trace prototype (29 November)
+
+Branch `prototype/dele-evening-trace`, baseline `2d714f0b2f6820abdb69b23aaa910a828e0652d4` (PRs #40/#41 merged, Vercel production alias verified). Issues #42–#51 created from review intake. #50 is a bounded draft experiment: optional brush line on scrap card, leave private or explicitly share under Noor's door; Noor can inspect the visible card next Saturday without inferred meaning. Lamp/sofa can end evening with phone unread, neutral wording for unread/unknown. No attendance redesign, scores, new input mechanic or Classroom change. New browser test qa_dele_prototype.py and protocol editions/story/design/DELE_PROTOTYPE_PLAYTEST.md. Exact-head build, QA, preview, independent review, and 2–3 consenting first-time human observations (issue #51) are outstanding; no human playtest has occurred. Keep draft. Do not infer recovery from the mark. Next: verify exact CI and preview, address defects, run protocol, then retain/revise/remove rather than extend blindly.
+
 ### Story UI ownership, painted overlays and hotspot targets (29 November)
 
 Branch `fix/story-ui-ownership`, based on PR #40's merged head. From the independent code review (Claude, 29 Nov).
