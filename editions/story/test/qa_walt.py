@@ -11,7 +11,7 @@ from qa_doorstep import URL, SAVE, action as base_action, choice as base_choice,
 
 # Normal-motion mobile dialogue moves while appearing. Wait for actual
 # Playwright actionability, rather than force-clicking or disabling motion;
-# prior doorway tests keep their existing one-second limit.
+# doorway tests use 2.5 s with bounded retries.
 until = partial(base_until, click_timeout=5000)
 choice = partial(base_choice, click_timeout=5000)
 action = partial(base_action, click_timeout=5000)

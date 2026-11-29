@@ -120,7 +120,7 @@ BF.story = (() => {
       W.exploring = true; refreshObjects(); locked = false; ui.closeDlg();
       if (cfg.reveal !== false) W.reveal = 3;
       if (cfg.until && cfg.until()) exploring.end();
-      if (cfg.hint) setTimeout(() => { if (g === gen && exploring && exploring.cfg === cfg && !locked) G.thought(cfg.hint); }, (cfg.hintAfter || 1.2) * 1000);
+      if (cfg.hint) BF.time.wait(cfg.hintAfter || 1.2).then(() => { if (g === gen && exploring && exploring.cfg === cfg && !locked) G.thought(cfg.hint); });
     });
   }
   function updatePeople() {
@@ -219,7 +219,8 @@ BF.story = (() => {
     exploring = null; W.exploring = false; locked = false; ui.cancelChapterInput(); ui.closeDlg(); ui.clearHotspots(); ui.hidePrompt(); ui.clearCaption(); ui.bars(false);
     if (ui.menuOpen) ui.menuOpen(-1);
     BF.time.waits = []; BF.time.paused = false;
-    const ph = ui.el().phone; ph.classList.remove('show'); ph.innerHTML = '';
+    ui.resetOwners(); ui.clearToast();
+    const ph = ui.el().phone; ph.classList.remove('show', 'planner'); ph.innerHTML = '';
   }
   // Older saves have no chapter-entry snapshot. Carry forward only facts
   // that an earlier chapter could have established and a later scene uses.

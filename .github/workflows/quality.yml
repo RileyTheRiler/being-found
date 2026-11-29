@@ -16,7 +16,7 @@ permissions:
 jobs:
   browser-regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       BF_TEST_URL: http://127.0.0.1:8770/index.html
       BF_TEST_ARTIFACTS: qa-artifacts
@@ -45,6 +45,7 @@ jobs:
             dist/story/index.html
             editions/story/test/qa_doorstep.py
             editions/story/test/qa_walt.py
+            editions/story/test/qa_overlays.py
           if-no-files-found: error
           retention-days: 2
 
@@ -139,6 +140,7 @@ jobs:
           python3 editions/story/test/qa_resume.py
           python3 editions/story/test/qa_doorstep.py
           python3 editions/story/test/qa_walt.py
+          python3 editions/story/test/qa_overlays.py
 
       - name: Tablet portrait Guide, orientation and target-size regression
         run: python3 qa_tablet_guide.py
